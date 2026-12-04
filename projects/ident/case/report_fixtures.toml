@@ -1,0 +1,94 @@
+# Report fixtures for the claim checker (`tutor case verify ident`).
+# Each is the reference report with `find[i]` replaced by `replace[i]`
+# (first occurrence), checked against the reference study's values. The
+# checker must give exactly the finding codes in `expect`, no more, no
+# fewer. `rerun_differs` names a claim whose value the simulated second
+# run changes by one ulp (or, for a word, to another word).
+
+[[fixture]]
+name = "wrong-integer-count"
+find = ["2742{claim:n_reported}"]
+replace = ["2724{claim:n_reported}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "rounded-wrongly"
+# 0.48786 rounds to 0.488; 0.487 is off by more than half a unit.
+find = ["0.488{claim:beta_hat}"]
+replace = ["0.487{claim:beta_hat}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "too-coarse"
+# min_digits = 3 for gamma_hat: 0.21 is within half a unit of 0.2118 but
+# has two significant digits.
+find = ["0.212{claim:gamma_hat}"]
+replace = ["0.21{claim:gamma_hat}"]
+expect = ["claim-too-coarse"]
+
+[[fixture]]
+name = "wrong-word"
+# The early window identifies nothing; "some" is an allowed word, but wrong.
+find = ["none{claim:ident_early}"]
+replace = ["some{claim:ident_early}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "word-not-allowed"
+# Words are compared ignoring case; "every" is not one of all, some, none.
+find = ["all{claim:ident_full}"]
+replace = ["every{claim:ident_full}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "value-in-inline-code"
+find = ["0.77{claim:pearson_full}"]
+replace = ["`{julia} S[\"pearson_full\"]`{claim:pearson_full}"]
+expect = ["claim-no-value"]
+
+[[fixture]]
+name = "unknown-claim"
+find = ["a factor of 7. The verdict"]
+replace = ["a factor of 7.5{claim:early_beta_ratio}. The verdict"]
+expect = ["claim-unknown"]
+
+[[fixture]]
+name = "missing-section"
+find = ["## Validation"]
+replace = ["### Validation"]
+# The section's text now belongs to Verification: the section is missing
+# and its claims are in the wrong section.
+expect = ["claim-wrong-section", "section-missing"]
+
+[[fixture]]
+name = "split-evidence"
+# The verdict moved to a paragraph of its own, away from the intervals it
+# is drawn from.
+find = ["1.7. The verdict is all{claim:ident_full}"]
+replace = ["1.7.\n\nThe verdict is all{claim:ident_full}"]
+expect = ["evidence-split"]
+
+[[fixture]]
+name = "missing-claim-and-evidence"
+find = ["at most 3.0e-6{claim:rk4_diff} cases"]
+replace = ["very little"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "tag-in-comment-is-not-a-claim"
+find = ["0{claim:prof_gap}"]
+replace = ["0 <!-- {claim:prof_gap} -->"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "estimate-missing"
+find = ["2.7e3{estimate:n_reported}"]
+replace = ["2.7e3"]
+expect = ["estimate-missing"]
+
+[[fixture]]
+name = "not-reproducible"
+find = []
+replace = []
+rerun_differs = "beta_hat"
+expect = ["not-reproducible"]

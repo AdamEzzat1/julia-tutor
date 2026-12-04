@@ -1,0 +1,303 @@
+# Holes for the sindy project (the sciml course's SINDy case,
+# docs/CASES.md), in teaching order.
+# stage: a hole is opened in every starter stage >= its stage. Stage 1 is
+# the data: the Lorenz right-hand side, one RK4 step, the candidate-term
+# library, central differences. Stage 2 opens everything: the
+# Savitzky-Golay derivative, least squares by Householder QR, sequential
+# thresholded least squares, and the support counts.
+# trivial: plausible-but-wrong bodies; `tutor holemap sindy --check`
+#   requires each to make at least one test fail.
+
+project = "sindy"
+package = "SindyKit"
+stages = [1, 2]
+
+[[hole]]
+id = "lorenz"
+stage = 1
+kc = "vector-field"
+file = "src/SindyKit.jl"
+summary = "lorenz(u, p): the Lorenz right-hand side"
+trivial = [
+  # the -y in y' forgotten (the term SINDy finds hardest)
+  """
+  x, y, z = u[1], u[2], u[3]
+  return (p[1] * (y - x), x * (p[2] - z), x * y - p[3] * z)
+  """,
+  # sigma (x - y): the coupling's sign reversed
+  """
+  x, y, z = u[1], u[2], u[3]
+  return (p[1] * (x - y), x * (p[2] - z) - y, x * y - p[3] * z)
+  """,
+  # x z instead of x y in z'
+  """
+  x, y, z = u[1], u[2], u[3]
+  return (p[1] * (y - x), x * (p[2] - z) - y, x * z - p[3] * z)
+  """,
+]
+
+[[hole]]
+id = "rk4_step"
+stage = 1
+kc = "runge-kutta-stages"
+file = "src/SindyKit.jl"
+summary = "rk4_step(f, u, h): one classical Runge-Kutta step on tuples"
+trivial = [
+  # Euler
+  """
+  return map((a, k) -> a + h * k, u, f(u))
+  """,
+  # equal weights
+  """
+  k1 = f(u)
+  k2 = f(map((a, k) -> a + h / 2 * k, u, k1))
+  k3 = f(map((a, k) -> a + h / 2 * k, u, k2))
+  k4 = f(map((a, k) -> a + h * k, u, k3))
+  return map((a, b, c, d, e) -> a + h / 4 * (b + c + d + e), u, k1, k2, k3, k4)
+  """,
+  # the last stage at the half step
+  """
+  k1 = f(u)
+  k2 = f(map((a, k) -> a + h / 2 * k, u, k1))
+  k3 = f(map((a, k) -> a + h / 2 * k, u, k2))
+  k4 = f(map((a, k) -> a + h / 2 * k, u, k3))
+  return map((a, b, c, d, e) -> a + h / 6 * (b + 2 * c + 2 * d + e), u, k1, k2, k3, k4)
+  """,
+]
+
+[[hole]]
+id = "library"
+stage = 1
+kc = "feature-library"
+file = "src/SindyKit.jl"
+summary = "library(X; degree): the candidate-term matrix Theta(X)"
+trivial = [
+  # no constant column
+  """
+  terms = monomials(degree)[2:end]
+  T = Matrix{Float64}(undef, size(X, 1), length(terms))
+  for (j, m) in enumerate(terms), i in axes(X, 1)
+      v = 1.0
+      for k in m
+          v *= X[i, k]
+      end
+      T[i, j] = v
+  end
+  return T
+  """,
+  # a term's factors added instead of multiplied
+  """
+  terms = monomials(degree)
+  T = Matrix{Float64}(undef, size(X, 1), length(terms))
+  for (j, m) in enumerate(terms), i in axes(X, 1)
+      v = isempty(m) ? 1.0 : 0.0
+      for k in m
+          v += X[i, k]
+      end
+      T[i, j] = v
+  end
+  return T
+  """,
+  # the degree ignored (always 2)
+  """
+  terms = monomials(2)
+  T = Matrix{Float64}(undef, size(X, 1), length(terms))
+  for (j, m) in enumerate(terms), i in axes(X, 1)
+      v = 1.0
+      for k in m
+          v *= X[i, k]
+      end
+      T[i, j] = v
+  end
+  return T
+  """,
+]
+
+[[hole]]
+id = "central_diff"
+stage = 1
+kc = "finite-differences"
+file = "src/SindyKit.jl"
+summary = "central_diff(X, dt): second-order derivative of each column"
+trivial = [
+  # forward differences (first order) everywhere
+  """
+  n = size(X, 1)
+  D = similar(X, Float64)
+  for j in axes(X, 2)
+      for i in 1:n-1
+          D[i, j] = (X[i+1, j] - X[i, j]) / dt
+      end
+      D[n, j] = (X[n, j] - X[n-1, j]) / dt
+  end
+  return D
+  """,
+  # central inside, but first-order ends
+  """
+  n = size(X, 1)
+  D = similar(X, Float64)
+  for j in axes(X, 2)
+      D[1, j] = (X[2, j] - X[1, j]) / dt
+      for i in 2:n-1
+          D[i, j] = (X[i+1, j] - X[i-1, j]) / (2 * dt)
+      end
+      D[n, j] = (X[n, j] - X[n-1, j]) / dt
+  end
+  return D
+  """,
+  # the central difference without its factor 2
+  """
+  n = size(X, 1)
+  D = similar(X, Float64)
+  for j in axes(X, 2)
+      D[1, j] = (-3 * X[1, j] + 4 * X[2, j] - X[3, j]) / (2 * dt)
+      for i in 2:n-1
+          D[i, j] = (X[i+1, j] - X[i-1, j]) / dt
+      end
+      D[n, j] = (3 * X[n, j] - 4 * X[n-1, j] + X[n-2, j]) / (2 * dt)
+  end
+  return D
+  """,
+]
+
+[[hole]]
+id = "sg_diff"
+stage = 2
+kc = "noise-smoothing"
+file = "src/SindyKit.jl"
+summary = "sg_diff(X, dt; w): the Savitzky-Golay smoothing derivative"
+trivial = [
+  # the window's average value instead of its slope
+  """
+  n = size(X, 1)
+  D = Matrix{Float64}(undef, n - 2w, size(X, 2))
+  for j in axes(X, 2), i in w+1:n-w
+      s = 0.0
+      for k in -w:w
+          s += X[i+k, j]
+      end
+      D[i-w, j] = s / (2w + 1)
+  end
+  return D
+  """,
+  # the slope between the window's ends (a wide central difference)
+  """
+  n = size(X, 1)
+  D = Matrix{Float64}(undef, n - 2w, size(X, 2))
+  for j in axes(X, 2), i in w+1:n-w
+      D[i-w, j] = (X[i+w, j] - X[i-w, j]) / (2w * dt)
+  end
+  return D
+  """,
+  # the denominator without dt
+  """
+  n = size(X, 1)
+  den = 0.0
+  for k in -w:w
+      den += k^2
+  end
+  D = Matrix{Float64}(undef, n - 2w, size(X, 2))
+  for j in axes(X, 2), i in w+1:n-w
+      s = 0.0
+      for k in -w:w
+          s += k * X[i+k, j]
+      end
+      D[i-w, j] = s / den
+  end
+  return D
+  """,
+]
+
+[[hole]]
+id = "qr_lstsq"
+stage = 2
+kc = "least-squares"
+file = "src/SindyKit.jl"
+summary = "qr_lstsq(A, b): least squares by Householder QR"
+trivial = [
+  # zeros
+  """
+  return zeros(size(A, 2))
+  """,
+  # the first n equations solved, the rest ignored
+  """
+  n = size(A, 2)
+  return Matrix{Float64}(A[1:n, :]) \\ Vector{Float64}(b[1:n])
+  """,
+  # diagonal division, as if A were diagonal
+  """
+  return [b[i] / A[i, i] for i in 1:size(A, 2)]
+  """,
+]
+
+[[hole]]
+id = "stlsq"
+stage = 2
+kc = "sparse-regression"
+file = "src/SindyKit.jl"
+summary = "stlsq(Theta, dX, lambda; iters): sequential thresholded least squares"
+trivial = [
+  # plain least squares, no thresholding
+  """
+  Xi = zeros(size(Theta, 2), size(dX, 2))
+  for j in axes(dX, 2)
+      Xi[:, j] = qr_lstsq(Theta, dX[:, j])
+  end
+  return Xi
+  """,
+  # thresholded once, never refitted
+  """
+  Xi = zeros(size(Theta, 2), size(dX, 2))
+  for j in axes(dX, 2)
+      xi = qr_lstsq(Theta, dX[:, j])
+      for k in eachindex(xi)
+          Xi[k, j] = abs(xi[k]) >= lambda ? xi[k] : 0.0
+      end
+  end
+  return Xi
+  """,
+  # everything dropped
+  """
+  return zeros(size(Theta, 2), size(dX, 2))
+  """,
+]
+
+[[hole]]
+id = "support_metrics"
+stage = 2
+kc = "false-discovery"
+file = "src/SindyKit.jl"
+summary = "support_metrics(Xi, Xi_true): true and false discoveries, missed terms"
+trivial = [
+  # only the hits counted
+  """
+  tp = 0
+  for i in eachindex(Xi, Xi_true)
+      tp += !iszero(Xi[i]) & !iszero(Xi_true[i])
+  end
+  return (tp = tp, fp = 0, fn = 0)
+  """,
+  # false discoveries and misses swapped
+  """
+  tp, fp, fn = 0, 0, 0
+  for i in eachindex(Xi, Xi_true)
+      a, t = !iszero(Xi[i]), !iszero(Xi_true[i])
+      tp += a & t
+      fn += a & !t
+      fp += !a & t
+  end
+  return (tp = tp, fp = fp, fn = fn)
+  """,
+  # equal values instead of equal supports
+  """
+  tp, fp, fn = 0, 0, 0
+  for i in eachindex(Xi, Xi_true)
+      if !iszero(Xi_true[i])
+          isequal(Xi[i], Xi_true[i]) ? (tp += 1) : (fn += 1)
+      elseif !iszero(Xi[i])
+          fp += 1
+      end
+  end
+  return (tp = tp, fp = fp, fn = fn)
+  """,
+]

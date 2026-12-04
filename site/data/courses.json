@@ -223,9 +223,9 @@
         "scicomp"
       ],
       "estimate": {
-        "basis": "30–60 min per ready unit (13), 10–25 min per practice problem (46), 2–4 h per guided project (0), 4–8 h per hole project (3); guessed rates, not measured",
-        "high_hours": 57,
-        "low_hours": 26
+        "basis": "30–60 min per ready unit (13), 10–25 min per practice problem (46), 2–4 h per guided project (0), 4–8 h per hole project (4); guessed rates, not measured",
+        "high_hours": 65,
+        "low_hours": 30
       },
       "guided": [],
       "id": "scicomp",
@@ -277,11 +277,10 @@
             "41-case-pharmacokinetics",
             "project:odeint",
             "project:heat",
-            "project:robertson"
+            "project:robertson",
+            "project:ident"
           ],
-          "planned": [
-            "identifiability case"
-          ],
+          "planned": [],
           "text": "Separate verification (is the code right?) from validation (is the model right?), and do both."
         },
         {
@@ -290,11 +289,10 @@
             "41-case-pharmacokinetics",
             "project:odeint",
             "project:heat",
-            "project:robertson"
+            "project:robertson",
+            "project:ident"
           ],
-          "planned": [
-            "identifiability case"
-          ],
+          "planned": [],
           "text": "Quantify uncertainty and sensitivity in a quantity of interest, and say whether the conclusion survives it."
         },
         {
@@ -311,7 +309,8 @@
       "projects": [
         "odeint",
         "heat",
-        "robertson"
+        "robertson",
+        "ident"
       ],
       "requires": [
         "core",
@@ -347,9 +346,9 @@
         "sciml"
       ],
       "estimate": {
-        "basis": "30–60 min per ready unit (6), 10–25 min per practice problem (19), 2–4 h per guided project (0), 4–8 h per hole project (0); guessed rates, not measured",
-        "high_hours": 14,
-        "low_hours": 6
+        "basis": "30–60 min per ready unit (6), 10–25 min per practice problem (19), 2–4 h per guided project (0), 4–8 h per hole project (2); guessed rates, not measured",
+        "high_hours": 30,
+        "low_hours": 14
       },
       "guided": [],
       "id": "sciml",
@@ -365,20 +364,18 @@
         },
         {
           "assessed_by": [
-            "45-universal-odes"
+            "45-universal-odes",
+            "project:ude"
           ],
-          "planned": [
-            "UDE missing-physics case"
-          ],
+          "planned": [],
           "text": "Build a universal ODE that keeps the known physics, and test it inside the training range only."
         },
         {
           "assessed_by": [
-            "46-sindy"
+            "46-sindy",
+            "project:sindy"
           ],
-          "planned": [
-            "SINDy-under-noise case"
-          ],
+          "planned": [],
           "text": "Recover a readable model by sparse regression, and measure its false discoveries against noise."
         },
         {
@@ -394,7 +391,9 @@
         {
           "assessed_by": [
             "45-universal-odes",
-            "48-pinn-limits"
+            "48-pinn-limits",
+            "project:ude",
+            "project:sindy"
           ],
           "planned": [],
           "text": "Report the validity range of a learned model and show where it fails."
@@ -411,7 +410,10 @@
       ],
       "problems": 19,
       "programs": [],
-      "projects": [],
+      "projects": [
+        "ude",
+        "sindy"
+      ],
       "requires": [
         "core",
         "science",
@@ -422,7 +424,7 @@
         "measured": "compressed image layers, CI run 43035350960 (2026-11-11); docs/SANDBOX_IMAGES.md"
       },
       "status": "in-progress",
-      "status_note": "It stays in progress until milestones M4 (the odeint case project) and M7 (shorter package load times) are done; the planned universal-ODE project needs both (CLAUDE.md, M10).",
+      "status_note": "It stays in progress: the UDE and SINDy cases are built but not piloted, the Burgers capstone and the neural-ODE program are planned, and milestone M10 (the package-based UDE project with OrdinaryDiffEq and SciMLSensitivity) needs M7's shorter load times (CLAUDE.md).",
       "summary": "Differential equations with learned parts: sensitivities and adjoints, neural and universal ODEs, equation discovery with SINDy, and physics-informed networks compared with classical solvers.",
       "title": "Scientific ML",
       "units": [

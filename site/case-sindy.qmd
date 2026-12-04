@@ -1,0 +1,149 @@
+---
+title: "Case: SINDy under noise: does smoothing the derivative move the cliff?"
+subtitle: "A scientific case project in the sciml course. Generated from projects/sindy/case/case.toml by `tutor case site`; do not edit."
+---
+
+::: {.callout-note}
+This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
+:::
+
+Write the Lorenz system, RK4, a polynomial library, central differences, a Savitzky-Golay derivative, least squares by Householder QR, sequential thresholded least squares and the counts of true and false discoveries. Then measure, over ten noise patterns, up to what noise SINDy recovers the exact Lorenz equations with each derivative, how many of the terms it reports are false beyond that, and what actually sets the limit.
+
+## The question
+
+The Lorenz system is sampled every 0.001 time units on [0, 10], and each state is measured with Gaussian noise of a fixed fraction of its standard deviation. SINDy fits the derivatives with a degree-2 polynomial library (30 candidate coefficients, 7 of them nonzero in truth) by sequential thresholded least squares at threshold 0.5. Up to what noise level does it recover exactly the true 7 terms in at least 9 of 10 noise patterns, with central differences, and with a Savitzky-Golay derivative that averages over 21 samples? Does smoothing move that level (the cliff)? Past the cliff, what fraction of the terms it reports are false? And what limits the cliff, if not the derivative's noise?
+
+* **Quantity of interest:** For each derivative and each noise level in 0, 1, 2, 3, 5, 10 and 30% of each state's standard deviation: the number of the ten noise patterns whose recovered support is exactly the true one, and the false-discovery rate (false terms over all reported terms, pooled over the patterns). The cliff is the largest level up to which every level recovers in at least 9 of 10.
+* **Required accuracy:** The cliff is a level of the grid, so two derivatives tie unless their cliffs differ by at least one level: smoothing 'moves the cliff' only then. A false-discovery rate is reported to two digits; counts are out of ten.
+* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Estimate first:** Before computing any derivative, estimate the standard deviation of the central difference's error in dx/dt at 1% noise: the noise in x has standard deviation 0.01 times x's standard deviation (read it off the clean samples), the samples are 0.001 apart, and the noise at neighbouring samples is independent. Write the estimate in the report with an {estimate:fd_noise_x} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> fd_noise_x <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
+
+## Data
+
+Kind: simulated, with the generator and the true parameters given. The data are simulated: Lorenz with sigma = 10, rho = 28, beta = 8/3 from (x, y, z) = (-8, 8, 27), integrated by RK4 with step 0.001 (halving the step changes the states by far less than the smallest noise), sampled at every step on [0, 10]: 10 001 samples. Noise pattern s (s = 1 to 10) is a 10 001 x 3 matrix of standard normal draws made from StableRNG(s) by the Box-Muller transform given in study.jl; at level eta, column j of the data is the clean column plus eta times its standard deviation times column j of the pattern. The same pattern is used at every level, so two levels differ only in the size of the noise. Fifty samples at each end are dropped from every fit, so every derivative is compared on the same 9901 samples. Nothing is downloaded.
+
+Difficulties built in on purpose, each tied to a knowledge component:
+
+* A central difference divides the difference of two noisy samples by 2 dt, so at dt = 0.001 a 1% noise in x becomes a derivative error of the same size as the derivative itself. Least squares over ten thousand samples averages much of it away; the question is what it cannot average away. (`finite-differences`)
+* The noise is not only in the derivative. The library is built from the noisy states, so its columns x^2, x y, x z carry noise too (errors in variables). Least squares assumes the columns are exact; noisy columns shrink the real coefficients and leak signal into other columns, and smoothing the derivative does nothing about it. (`sparse-regression`)
+* Smoothing has a price: averaging over a window flattens the fast parts of the trajectory and biases the derivative. The smallest true coefficient (-1 on y in dy/dt) is the first to shrink below the threshold, and a window that is too wide loses it with no noise at all. (`noise-smoothing`)
+* Ten noise patterns per level give counts out of ten. Two derivatives whose counts differ by one or two at a level have not been shown to differ; the cliff, defined on a grid, is coarse on purpose. (`false-discovery`)
+
+## Milestones
+
+1. **The data: Lorenz, one RK4 step, the library, central differences.** Fill the four stage-1 holes (`tutor start sindy 1 <dir>`) until the visible tests pass, then run `tutor case check <dir> 1`. The hidden acceptance tests use other states, parameters, sizes and functions, so code fitted to the visible tests does not pass. Method steps: Model and assumptions, Verification.
+2. **The regression: Savitzky-Golay, Householder QR, STLSQ, the support counts.** Start stage 2 (`tutor case start sindy <dir>`). It opens all eight holes and adds study.jl and report.qmd. Then run `tutor case check <dir> 2`. Method steps: Method choice, Verification.
+3. **The study and the report.** Write study.jl (its docstrings are the spec) and report.qmd, then run `tutor case check <dir> 3`. This runs the hidden acceptance tests on your study, runs `study()` twice in fresh processes, and checks every tagged number in the report against what your code computed. study() makes about 360 fits on 9901 samples; the reference takes about 16 seconds on a laptop. Method steps: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+
+## What is checked, and what is not
+
+Checked by software, deterministically, in the sandbox on your machine:
+
+* each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more);
+* the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
+
+**Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
+
+Required evidence:
+
+* both cliffs and the choice: `cliff_fd`, `cliff_sg`, `choice` (in one paragraph)
+* the false-discovery rates past the cliff, both derivatives: `fdr_fd_mid`, `fdr_sg_mid`, `fdr_fd_hi`, `fdr_sg_hi` (in one paragraph)
+* the data's integrator against a smaller step: `rk4_diff`
+* the fit on exact derivatives, and on noiseless central differences: `exact_coef_err`, `fd_coef_err`
+* the cliff with a clean library next to the cliff with the noisy one: `cliff_clean`, `cliff_fd` (in one paragraph)
+* the smallest coefficient shrinking as the window widens, and the window that loses it: `w_mid`, `y_coef_mid`, `w_wide`, `wide_fn` (in one paragraph)
+* the recovered model's coefficient error and how long its simulation follows the truth: `valid_coef_err`, `valid_time` (in one paragraph)
+* the counts just past the cliff, with the threshold for a level to count: `rec_fd_next`, `rec_sg_next`, `recover_min` (in one paragraph)
+* the answer re-checked with a bigger library, and whether it holds: `robust_degree`, `robust_candidates`, `robust_cliff_fd`, `robust_cliff_sg`, `robust_choice`, `robust_holds` (in one paragraph)
+* the range where the conclusion was tested: `valid_noise_max`, `valid_dt` (in one paragraph)
+
+Robustness: the library is the degree-2 polynomials, which contain the true model with few spare terms is re-checked under a degree-3 library: 20 terms per equation, 60 candidate coefficients, of which the same 7 are nonzero; the report says whether the conclusion still holds.
+
+| claim | section | what it is |
+|---|---|---|
+| `n_samples` | Question | the number of samples every fit uses |
+| `dt` | Question | the sampling interval |
+| `t_end` | Question | the end of the time span of the data |
+| `lambda` | Question | the STLSQ threshold |
+| `w` | Question | the Savitzky-Golay half-width, in samples |
+| `n_seeds` | Question | the number of noise patterns per level |
+| `recover_min` | Question | the number of patterns out of ten that must recover the true support for a level to count |
+| `n_candidates` | Question | the number of candidate coefficients in the degree-2 library |
+| `n_terms_true` | Question | the number of nonzero coefficients in the true system |
+| `sd_dx` | Scales and estimate | the standard deviation of the true dx/dt over the samples |
+| `fd_noise_x` | Scales and estimate | the standard deviation of the central difference's error in dx/dt at 1% noise, pattern 1 |
+| `sg_noise_x` | Scales and estimate | the standard deviation of the Savitzky-Golay derivative's error in dx/dt at 1% noise, pattern 1 |
+| `rk4_diff` | Model and assumptions | the largest difference between the data's states and those from half the step |
+| `cliff_fd` | Method choice | the cliff with central differences |
+| `cliff_sg` | Method choice | the cliff with the Savitzky-Golay derivative |
+| `choice` | Method choice | which derivative's cliff is at the higher noise level (one of: fd, sg, tie) |
+| `fdr_fd_mid` | Method choice | the false-discovery rate with central differences at 10% noise |
+| `fdr_sg_mid` | Method choice | the false-discovery rate with the Savitzky-Golay derivative at 10% noise |
+| `fdr_fd_hi` | Method choice | the false-discovery rate with central differences at 30% noise |
+| `fdr_sg_hi` | Method choice | the false-discovery rate with the Savitzky-Golay derivative at 30% noise |
+| `exact_coef_err` | Verification | the largest coefficient error when the exact derivatives are fitted |
+| `fd_coef_err` | Verification | the largest coefficient error from central differences without noise |
+| `y_coef_fd` | Verification | the coefficient of y in dy/dt from central differences without noise (true value -1) |
+| `cliff_clean` | Validation | the cliff with central differences when the library is built from the clean states |
+| `w_mid` | Validation | the widest Savitzky-Golay half-width tried that keeps every true term without noise |
+| `y_coef_mid` | Validation | the coefficient of y in dy/dt from that half-width, without noise |
+| `w_wide` | Validation | a half-width that loses a true term without noise |
+| `wide_fn` | Validation | the number of true terms that half-width loses without noise |
+| `valid_coef_err` | Validation | the largest coefficient error of the model recovered at 1% noise, pattern 1 |
+| `valid_time` | Validation | how long that model's simulation stays within 10% of each state's standard deviation of the truth |
+| `rec_fd_next` | Uncertainty and sensitivity | the patterns out of ten that recover the true support with central differences at 3% noise |
+| `rec_sg_next` | Uncertainty and sensitivity | the patterns out of ten that recover the true support with the Savitzky-Golay derivative at 3% noise |
+| `robust_degree` | Uncertainty and sensitivity | the library degree of the robustness check |
+| `robust_candidates` | Uncertainty and sensitivity | the number of candidate coefficients in that library |
+| `robust_cliff_fd` | Uncertainty and sensitivity | the cliff with central differences and the degree-3 library |
+| `robust_cliff_sg` | Uncertainty and sensitivity | the cliff with the Savitzky-Golay derivative and the degree-3 library |
+| `robust_choice` | Uncertainty and sensitivity | which derivative's cliff is higher with the degree-3 library (one of: fd, sg, tie) |
+| `robust_fdr_fd` | Uncertainty and sensitivity | the false-discovery rate with central differences and the degree-3 library at 3% noise |
+| `robust_holds` | Uncertainty and sensitivity | whether the degree-2 answer holds with the degree-3 library (one of: holds, fails) |
+| `valid_noise_max` | Claims and limits | the largest noise level the conclusion was tested at |
+| `valid_dt` | Claims and limits | the sampling interval the conclusion was tested at |
+
+## Discussion questions
+
+1. Before running the sweeps: smoothing over 21 samples cuts the derivative's noise by a large factor. By how many noise levels do you expect it to move the cliff? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+2. Before computing it: which true term do you expect to be lost first as the smoothing window widens, and why that one? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+3. Smoothing cut the derivative's noise several times over and the cliff did not move. What does that say about where the error that sets the cliff comes from? Which of your measurements shows it? *(for discussion, judged with the rubric)*
+4. A colleague reports that SINDy recovered a model from their data with no false terms. What would you ask about their noise level, sampling interval, threshold and library before believing that the terms are all real? *(for discussion, judged with the rubric)*
+5. The model recovered at 1% noise has small coefficient errors, yet its simulation leaves the truth after a few time units. Is the model wrong? What would a fair test of a recovered chaotic model look like? *(for discussion, judged with the rubric)*
+
+## Rubric
+
+For self-assessment, peer review or an instructor. It rewards supported claims; length, code volume and the number of plots earn nothing.
+
+| step | criterion | 0 | 1 | 2 |
+|---|---|---|---|---|
+| Question | States the question, the noise levels, the threshold, the library, what counts as recovered and what counts as moving the cliff, before any result. | missing or vague | stated, but the decision rule is chosen after the results | stated, with the decision rule and why counts out of ten need one |
+| Scales and estimate | Estimates the central difference's error at 1% noise before computing it, compares it with the measured error and with the size of the derivative, and says why the fit can still succeed. | no estimate | an estimate without a method | an estimate from the noise and the stencil, compared with the measurement and the signal |
+| Model and assumptions | States what is assumed: the true model lies in the library, the noise is independent and Gaussian, the threshold's meaning (half the smallest true coefficient), and the integrator's error. | none listed | listed | listed, with which ones could change the conclusion (a library missing a term, correlated noise, a threshold above a true coefficient) |
+| Method choice | Reports both sweeps, both cliffs and the choice by the stated rule, and the false-discovery rates past the cliff. | one derivative only | both cliffs without the false discoveries | cliffs, choice and false-discovery rates for both |
+| Verification | Shows that exact derivatives give the exact coefficients, that noiseless central differences recover the support with a small bias, and that the integrator's error is negligible; keeps this separate from validation. | none, or mixed with validation | some checks | all three, each with its number |
+| Validation | Tests the explanation: a clean library moves the cliff, a wider window erodes the smallest coefficient, and the recovered model is simulated against the truth with the horizon explained by chaos. | absent | one of the three | all three, interpreted |
+| Uncertainty and sensitivity | Says what ten patterns per level can and cannot show, reports the counts past the cliff, and re-checks the answer with the degree-3 library, reporting whether it holds. | absent | counts or the re-check, not both | both, with the coarseness of a grid cliff stated |
+| Claims and limits | Every claim has its evidence; the validity range (the Lorenz system, 0.001 sampling, Gaussian independent noise up to 30%, degree-2 and 3 libraries, one threshold) is stated; nothing is claimed for other systems, other thresholds or real data. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+
+## Pilot
+
+Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+
+* one learner who has finished the scientific-ML course's unit on SINDy (46) and the scientific-computing course's unit on convergence (31), and has not seen this case
+* the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
+* an instructor scores the finished report with the rubric, blind to the time data
+* a transfer task afterwards on an unseen problem (a damped cubic oscillator with noise in position only): does the learner separate noise in the derivative from noise in the library, and count false discoveries over several noise patterns?
+* decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or validation, the scaffolding is revised
+
+## Commands
+
+```
+tutor start sindy 1 work/m1        # milestone 1: the stage-1 holes
+tutor explain sindy work/m1        # tests, findings, where to start
+tutor case check work/m1 1               # milestone 1's hidden acceptance tests
+tutor case start sindy work/case      # milestones 2 and 3: all holes, study.jl, report.qmd
+tutor case check work/case 2
+tutor case check work/case 3             # acceptance, two clean runs of study(), the claim checker
+```

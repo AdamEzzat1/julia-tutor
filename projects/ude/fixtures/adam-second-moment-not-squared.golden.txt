@@ -1,0 +1,32 @@
+== tutor explain: ude, stage 2 ==
+
+Start here: hole `adam` at src/UdeKit.jl:340
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: adaptive-step-optimizer.
+
+Tests: 7/8 testsets pass
+  FAIL adam: the first step in closed form  [0 failed, 1 errored; depends on: adam]
+       test/runtests.jl:186 ERROR DomainError(-1.0, "sqrt was called with a negative real argument but will only return a complex result if called with a complex argument. Try sqrt(Complex(x)).")
+
+Holes at stage 2 (ranked by Ochiai over the measured test-to-hole map):
+  1. adam               1.0   implemented  failing-deps=1 passing-deps=0  src/UdeKit.jl:340
+  2. network            0.0   implemented  failing-deps=0 passing-deps=5  src/UdeKit.jl:101
+  3. network_pullback   0.0   implemented  failing-deps=0 passing-deps=3  src/UdeKit.jl:129
+  4. rhs                0.0   implemented  failing-deps=0 passing-deps=3  src/UdeKit.jl:207
+  5. rhs_pullback       0.0   implemented  failing-deps=0 passing-deps=2  src/UdeKit.jl:229
+  6. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/UdeKit.jl:243
+  7. loss_and_gradient  0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:287
+  8. bfgs               0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:385
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations adam(quadratic, 10 steps): 14  (reference 14)
+  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)
+  allocations network(57 weights): 0  (reference 0)
+  allocations network_pullback!(57 weights): 0  (reference 0)
+  allocations rhs(UDE): 0  (reference 0)
+  allocations rhs_pullback!(UDE): 0  (reference 0)
+  allocations rk4_step(UDE): 0  (reference 0)
+  JET: not used by this project's measurements

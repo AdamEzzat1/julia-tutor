@@ -257,6 +257,28 @@ every role above has had the chance to object (recorded in the PR).
   container verify (Docker was down), the numerical analyst's sign-off, any
   pilot. Robertson's robustness verdict is "fails" on purpose (slower
   reactions make the explicit method cheaper).
+* **UDE case (sciml, docs/COURSES_PLAN.md §5 #4, built 2026-12-03):**
+  `projects/ude` (8 holes over 2 stages; stdlib + StableRNGs, a hand-written
+  discrete adjoint through RK4 checked against central differences) plus a
+  case over 16 fixed starts judged by a sign test. It does not meet M10's
+  DoD: no OrdinaryDiffEq, SciMLSensitivity or AD backend, no forward-AD
+  cross-check, no use of the student's odeint. Training is chaotic, so the
+  milestone-3 bounds are calibrated over 13 rounding-level variants of the
+  initial weights (not a failure rate). Not piloted.
+* **Identifiability case (scicomp, docs/COURSES_PLAN.md §5 #5, built
+  2026-12-03):** `projects/ident` (8 holes over 2 stages; stdlib +
+  StableRNGs) plus a case: SIR with Poisson reporting, profile-likelihood
+  intervals for (beta, gamma, rho) from 80 and 12 days, Wald intervals,
+  coverage over 20 data sets, and overdispersed counts as the robustness
+  check. Not piloted; container verify not run.
+* **SINDy case (sciml, docs/COURSES_PLAN.md §5 #8, built 2026-12-04):**
+  `projects/sindy` (8 holes over 2 stages; stdlib + StableRNGs) plus a
+  case: STLSQ on noisy Lorenz samples over 10 noise patterns per level,
+  central differences against a Savitzky-Golay derivative, a clean-library
+  control, and a degree-3 library as the robustness check. Degree-2 counts
+  are tested exactly (every thresholding decision is >= 2.4e-4 from the
+  threshold); degree-3 counts only by range (one decision is 3.2e-7 from
+  it). Not piloted; container verify not run.
 * **M5 More rules (measured counterparts first):** Core.Box capture (with a JET
   confirmation), `@threads` reduction race, `x == missing`, unseeded RNG in
   tests, `Array{T}(undef)` read-before-write, string byte indexing, `==` defined

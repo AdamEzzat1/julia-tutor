@@ -1,5 +1,5 @@
 id = "42-case-circuit-market"
-title = "Case study: a circuit and an energy dispatch market"
+title = "Circuits and markets: a case study in DAEs and duality"
 track = "scicomp"
 env = "scicomp"
 status = "ready"

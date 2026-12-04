@@ -1,0 +1,28 @@
+== tutor explain: ident, stage 1 ==
+
+Start here: hole `rk4_step` at src/IdentKit.jl:82
+  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: runge-kutta-stages.
+
+Tests: 6/8 testsets pass
+  FAIL IdentKit/rk4 order  [3 failed, 0 errored; depends on: rk4_step]
+       test/runtests.jl:41 FAIL 3.8 < log2(err(n) / err(2n)) < 4.2  evaluated: 3.8 < 1.0536343 < 4.2
+       test/runtests.jl:41 FAIL 3.8 < log2(err(n) / err(2n)) < 4.2  evaluated: 3.8 < 1.0254962 < 4.2
+  FAIL IdentKit/expected cases  [1 failed, 0 errored; depends on: expected_cases, rk4_step, sir]
+       test/runtests.jl:69 FAIL maximum(abs.(mu .- mu64)) < 0.0001  evaluated: 0.83336428 < 0.0001
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. rk4_step           1.0   implemented  failing-deps=2 passing-deps=0  src/IdentKit.jl:82
+  2. expected_cases     0.71  implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:100
+  3. sir                0.5   implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:66
+  4. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations expected_cases(8 days, m = 8): 1  (reference 1)
+  allocations poisson_nll(8 days): 0  (reference 0)
+  allocations rk4_step(sir): 0  (reference 0)
+  allocations sir: 0  (reference 0)
+  JET: not used by this project's measurements
