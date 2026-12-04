@@ -1,0 +1,26 @@
+== tutor explain: sindy, stage 1 ==
+
+Start here: hole `rk4_step` at src/SindyKit.jl:119
+  why: 1 of the 1 failing testsets depend on it (Ochiai 0.71); 1 of its dependent testsets pass.
+  Read its docstring: it is the specification. Knowledge component: runge-kutta-stages.
+
+Tests: 7/8 testsets pass
+  FAIL rk4_step  [3 failed, 0 errored; depends on: lorenz, rk4_step]
+       test/runtests.jl:32 FAIL isapprox(s[1], r; rtol = 8 * EPS) && (isapprox(s[2], 2r; rtol = 8 * EPS) && isapprox(s[3], 3r; rtol = 8 * EPS))
+       test/runtests.jl:47 FAIL 3.8 < log2(err(k) / err(2k)) < 4.2  evaluated: 3.8 < 2.0162981 < 4.2
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. rk4_step           0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119
+  2. lorenz             0.5   implemented  failing-deps=1 passing-deps=3  src/SindyKit.jl:102
+  3. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158
+  4. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations central_diff(50 x 3): 1  (reference 1)
+  allocations library(50 x 3, degree 2): 19  (reference 19)
+  allocations lorenz: 0  (reference 0)
+  allocations rk4_step(lorenz): 0  (reference 0)
+  JET: not used by this project's measurements

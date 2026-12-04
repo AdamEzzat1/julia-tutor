@@ -1,0 +1,531 @@
+# The ude case project (docs/CASES.md), a scientific-ML course case on
+# missing physics. It builds on the hole project in projects/ude:
+# milestones 1 and 2 are its two starter stages, milestone 3 is the study
+# and the report.
+
+name = "ude"
+project = "ude"
+course = "sciml"
+env = "sciml"
+title = "Missing physics: does a UDE predict beyond its data better than a neural ODE?"
+summary = "Write a small neural network with its reverse mode, a universal differential equation that keeps the known growth and death terms of a predator-prey model, RK4, the exact gradient of the fitting loss by a discrete adjoint, Adam and BFGS. Then measure, over sixteen initial weights, whether the UDE predicts the next three time units better than a neural ODE trained on the same noisy data, and whether that survives noisier data."
+
+question = """
+Predator-prey counts are observed every 0.25 time units on [0, 3], with
+noise of 0.5% of each variable's mean. The growth of the prey and the
+death of the predators are known (alpha x and -gamma y); the interaction
+between the two species is not. A universal differential equation (UDE)
+keeps the known terms and lets a 57-weight network learn the rest; a
+neural ODE lets the same network learn everything. Trained the same way
+from the same initial weights, which one predicts the states on (3, 6]
+better, over sixteen fixed initial weights? Is the difference more than
+chance? Does it survive data four times noisier?
+"""
+qoi = "The test error on (3, 6] of each model from each of the sixteen starts (root mean square over both species, relative to their mean), the number of starts the UDE wins, the median errors and the median ratio, and the sign test's p-value."
+accuracy = "The answer is a count out of sixteen, judged by a one-sided sign test at level 0.05: a model is called better only if it wins so often that a fair coin would do it less than 5% of the time (12 or more of 16, or 4 or fewer). Errors are reported to two digits; a ratio of errors between 0.5 and 2 is not called a difference."
+emphasised = ["method", "verification", "validation", "uncertainty"]
+estimate_prompt = "Before you train anything, estimate the noise floor: the loss the true model scores on these data. The noise has standard deviation 0.005 times each species' mean over [0, 3] (read the means off one solve of the true model), and the loss is the mean of the squared residuals. Write the estimate in the report with an {estimate:noise_floor} tag."
+
+[data]
+kind = "simulated, with the generator and the true parameters given"
+description = """
+The data are simulated: Lotka-Volterra with alpha = 1.3, beta = 0.9,
+delta = 0.8, gamma = 1.8 from (x, y) = (3, 1), integrated by RK4 with step
+0.001 (two step sizes agree to far below the noise), observed every 0.25
+on [0, 3]: 13 times, 26 numbers. Gaussian noise of standard deviation
+0.005 times each species' mean is added, drawn from
+randn(StableRNG(1111), 2, 13). The true states on (3, 6] are the test
+data; no model sees them. The initial weights come from
+init_weights(StableRNG(seed)) for seeds 1 to 16. Nothing is downloaded.
+"""
+
+[[data.difficulty]]
+what = "The network has 57 weights and the data are 26 numbers. Both models can fit the noise: a training loss below the noise floor is not a good fit, it is the model learning the noise. The loss alone cannot say which model will predict better."
+kc = "overfitting"
+
+[[data.difficulty]]
+what = "Training a network from random initial weights gives a different model from every start, and on this problem some starts end far from the others. One run, or one lucky seed, proves nothing; the comparison has to be over a fixed set of starts with a decision rule set before looking."
+kc = "seed-variability"
+
+[[data.difficulty]]
+what = "The known terms make the UDE's loss much steeper than the neural ODE's (its gradient is about a hundred times larger at the start). Adam with one step size trains one of them badly; a quasi-Newton finish is what brings both to the noise floor."
+kc = "quasi-newton"
+
+[[data.difficulty]]
+what = "The network learns the missing term only where the data are. Trained on [0, 2], less than one orbit, the data never visit part of the cycle; there the UDE's known growth term alpha x has nothing to balance it, and its prediction can run away, while the neural ODE's bounded network stays bounded."
+kc = "validity-range"
+
+[[milestone]]
+id = 1
+title = "The model: the network and its reverse mode, the UDE's right-hand side, one RK4 step"
+stage = 1
+goal = "Fill the five stage-1 holes (`tutor start ude 1 <dir>`) until the visible tests pass, then run `tutor case check <dir> 1`. The hidden acceptance tests use other weights, states, rates and problems, so code fitted to the visible tests does not pass."
+acceptance = "acceptance/m1.jl"
+steps = ["model", "verification"]
+
+[[milestone]]
+id = 2
+title = "Training: the discrete adjoint, Adam and BFGS"
+stage = 2
+goal = "Start stage 2 (`tutor case start ude <dir>`). It opens all eight holes and adds study.jl and report.qmd. Then run `tutor case check <dir> 2`."
+acceptance = "acceptance/m2.jl"
+steps = ["method", "verification"]
+
+[[milestone]]
+id = 3
+title = "The study and the report"
+stage = 2
+goal = "Write study.jl (its docstrings are the spec) and report.qmd, then run `tutor case check <dir> 3`. This runs the hidden acceptance tests on your study, runs `study()` twice in fresh processes, and checks every tagged number in the report against what your code computed. study() trains 128 models and continues 32 of them; the reference takes about 25 seconds on a laptop."
+acceptance = "acceptance/m3.jl"
+steps = ["question", "scales", "model", "method", "verification", "validation", "uncertainty", "report"]
+report = true
+
+# ---- the report's checked claims ---------------------------------------------------------------
+#
+# A claim is a value written in report.qmd immediately before a tag:
+# `13{claim:wins}`, `ude{claim:choice}`. The value must equal what your
+# `study()` returns for that id: within half a unit of the last written
+# digit; integers written without a decimal point must be exact.
+
+[report]
+tolerance = "deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more"
+
+[[claim]]
+id = "n_seeds"
+section = "question"
+text = "the number of initial weights each model is trained from"
+
+[[claim]]
+id = "t_train"
+section = "question"
+text = "the end of the training window"
+
+[[claim]]
+id = "t_test"
+section = "question"
+text = "the end of the test window"
+
+[[claim]]
+id = "noise_level"
+section = "question"
+text = "the noise's standard deviation as a fraction of each species' mean"
+
+[[claim]]
+id = "noise_floor"
+section = "scales"
+min_digits = 2
+text = "the loss of the true model on the training data"
+
+[[claim]]
+id = "n_weights"
+section = "scales"
+text = "the number of network weights"
+
+[[claim]]
+id = "n_obs"
+section = "scales"
+text = "the number of observed numbers"
+
+[[claim]]
+id = "ref_diff"
+section = "model"
+text = "the largest difference between the reference solutions with steps 0.001 and 0.0005"
+
+[[claim]]
+id = "rk4_err"
+section = "model"
+text = "the largest error of RK4 with the models' step 0.05 on the true system over [0, 6]"
+
+[[claim]]
+id = "wins"
+section = "method"
+text = "the number of starts in which the UDE's test error is the smaller"
+
+[[claim]]
+id = "med_ude"
+section = "method"
+min_digits = 2
+text = "the UDE's median test error"
+
+[[claim]]
+id = "med_node"
+section = "method"
+min_digits = 2
+text = "the neural ODE's median test error"
+
+[[claim]]
+id = "err_ratio"
+section = "method"
+min_digits = 2
+text = "the median over starts of the neural ODE's test error divided by the UDE's"
+
+[[claim]]
+id = "choice"
+section = "method"
+kind = "word"
+words = ["ude", "node", "neither"]
+text = "the verdict of the sign test"
+
+[[claim]]
+id = "p_ude"
+section = "uncertainty"
+min_digits = 2
+text = "the one-sided sign-test p-value for the UDE's wins"
+
+[[claim]]
+id = "grad_err"
+section = "verification"
+text = "the largest difference between the adjoint gradient and central differences, relative to the largest gradient entry"
+
+[[claim]]
+id = "lf_ude_min"
+section = "verification"
+min_digits = 2
+text = "the smallest final training loss of the UDE, in units of the noise floor"
+
+[[claim]]
+id = "lf_ude_max"
+section = "verification"
+min_digits = 2
+text = "the largest final training loss of the UDE, in units of the noise floor"
+
+[[claim]]
+id = "lf_node_min"
+section = "verification"
+min_digits = 2
+text = "the smallest final training loss of the neural ODE, in units of the noise floor"
+
+[[claim]]
+id = "lf_node_max"
+section = "verification"
+min_digits = 2
+text = "the largest final training loss of the neural ODE, in units of the noise floor"
+
+[[claim]]
+id = "more_iters"
+section = "verification"
+text = "how many more BFGS iterations the budget check runs"
+
+[[claim]]
+id = "wins_more"
+section = "verification"
+text = "the UDE's wins after those iterations"
+
+[[claim]]
+id = "term_err"
+section = "validation"
+min_digits = 2
+text = "the median over starts of the UDE network's largest error in the missing term on the training states, relative to the term's largest value"
+
+[[claim]]
+id = "short_t"
+section = "validation"
+text = "the end of the shortened training window"
+
+[[claim]]
+id = "short_wins"
+section = "validation"
+text = "the UDE's wins when trained on the shortened window"
+
+[[claim]]
+id = "short_med_ude"
+section = "validation"
+min_digits = 2
+text = "the UDE's median test error when trained on the shortened window"
+
+[[claim]]
+id = "short_med_node"
+section = "validation"
+min_digits = 2
+text = "the neural ODE's median test error when trained on the shortened window"
+
+[[claim]]
+id = "short_term_err"
+section = "validation"
+min_digits = 2
+text = "the median error of the missing term learned on the shortened window, on the states of the test window"
+
+[[claim]]
+id = "wins_jitter"
+section = "uncertainty"
+text = "the UDE's wins when every initial weight is moved by one unit in the last place"
+
+[[claim]]
+id = "choice_jitter"
+section = "uncertainty"
+kind = "word"
+words = ["ude", "node", "neither"]
+text = "the sign test's verdict for those starts"
+
+[[claim]]
+id = "robust_factor"
+section = "uncertainty"
+text = "how many times larger the noise is in the robustness check"
+
+[[claim]]
+id = "robust_wins"
+section = "uncertainty"
+text = "the UDE's wins with the larger noise"
+
+[[claim]]
+id = "robust_ratio"
+section = "uncertainty"
+min_digits = 2
+text = "the median error ratio with the larger noise"
+
+[[claim]]
+id = "robust_p_ude"
+section = "uncertainty"
+min_digits = 2
+text = "the sign test's p-value with the larger noise"
+
+[[claim]]
+id = "robust_choice"
+section = "uncertainty"
+kind = "word"
+words = ["ude", "node", "neither"]
+text = "the sign test's verdict with the larger noise"
+
+[[claim]]
+id = "robust_holds"
+section = "uncertainty"
+kind = "word"
+words = ["holds", "fails"]
+text = "whether the conclusion holds under the perturbed assumption"
+
+[[claim]]
+id = "valid_t_max"
+section = "report"
+text = "the latest time a prediction was tested at"
+
+[[claim]]
+id = "valid_noise"
+section = "report"
+text = "the noise level the conclusion was tested at"
+
+# ---- required evidence ---------------------------------------------------------------------
+
+[[evidence]]
+id = "the-comparison"
+text = "the wins out of the starts, both median errors and the verdict"
+claims = ["wins", "n_seeds", "med_ude", "med_node", "choice"]
+same_paragraph = true
+
+[[evidence]]
+id = "more-than-chance"
+text = "the sign test's p-value for the wins"
+claims = ["p_ude", "wins"]
+same_paragraph = true
+
+[[evidence]]
+id = "chaos-shown"
+text = "the count again from starts moved by one unit in the last place, next to the original count, and both verdicts"
+claims = ["wins", "wins_jitter", "choice_jitter"]
+same_paragraph = true
+
+[[evidence]]
+id = "gradient-checked"
+text = "the gradient against an independent method"
+claims = ["grad_err"]
+
+[[evidence]]
+id = "fits-against-the-floor"
+text = "both models' final losses in units of the noise floor"
+claims = ["lf_ude_min", "lf_ude_max", "lf_node_min", "lf_node_max"]
+same_paragraph = true
+
+[[evidence]]
+id = "budget-checked"
+text = "the answer after more training"
+claims = ["more_iters", "wins_more"]
+same_paragraph = true
+
+[[evidence]]
+id = "reference-checked"
+text = "the reference solution and the models' integrator, each with its error"
+claims = ["ref_diff", "rk4_err"]
+
+[[evidence]]
+id = "where-it-fails"
+text = "a training window too short, and what each model then predicts"
+claims = ["short_t", "short_wins", "short_med_ude", "short_med_node"]
+same_paragraph = true
+
+[[evidence]]
+id = "robustness"
+text = "the conclusion re-checked with more noise, and whether it holds"
+claims = ["robust_factor", "robust_wins", "robust_p_ude", "robust_choice", "robust_holds"]
+same_paragraph = true
+
+[[evidence]]
+id = "validity-range"
+text = "the range where the conclusion was tested"
+claims = ["valid_t_max", "valid_noise"]
+same_paragraph = true
+
+[[estimate]]
+id = "noise_floor"
+section = "scales"
+compare_with = "noise_floor"
+
+[robustness]
+assumption = "the noise is small: 0.5% of each species' mean"
+perturbed = "noise four times larger (2%), the same seeds, the same training"
+claims = ["robust_factor", "robust_wins", "robust_ratio", "robust_p_ude", "robust_choice", "robust_holds"]
+
+# ---- discussion --------------------------------------------------------------------------------
+
+[[discussion]]
+kind = "prediction"
+text = "Before training: which model will reach the lower training loss, and will that model also predict (3, 6] better?"
+measured_by = "lf_node_max"
+
+[[discussion]]
+kind = "prediction"
+text = "Trained on [0, 2] only, will the UDE's known terms keep its prediction close, or not?"
+measured_by = "short_med_ude"
+
+[[discussion]]
+kind = "rubric"
+text = "Most final losses are below the noise floor. What does that say about those fits, and what would you change (data, network, training) to stop it?"
+
+[[discussion]]
+kind = "prediction"
+text = "Before running it: if every initial weight moves by one unit in the last place (about 1e-16 of its value), will the number of UDE wins change?"
+measured_by = "wins_jitter"
+
+[[discussion]]
+kind = "rubric"
+text = "The decision rule was a sign test over sixteen fixed starts at level 0.05. Why fix the starts and the rule before training, and what would choosing the best start of each model have shown instead?"
+
+[[discussion]]
+kind = "rubric"
+text = "With four times the noise the advantage disappears. Explain why in terms of what the network has to learn, and what you would need to see the UDE's advantage again."
+
+[[discussion]]
+kind = "rubric"
+text = "On [0, 2] the UDE's prediction runs away. Which of its terms is responsible, and how could a modeller know, before seeing test data, that the data do not cover the states the prediction will need?"
+
+# ---- rubric (no software grades these) --------------------------------------------------------
+
+[[rubric]]
+step = "question"
+criterion = "States the question, the test window, the error measure and the decision rule (sixteen fixed starts, a sign test at 0.05) before any result."
+levels = ["missing or vague", "stated, but the rule is chosen after the results", "stated, with the rule and why a count over fixed starts answers the question"]
+
+[[rubric]]
+step = "scales"
+criterion = "Estimates the noise floor before training, from the noise level and the species' means, and compares it with the measured floor; relates the number of weights to the number of data."
+levels = ["no estimate", "an estimate without a method", "an estimate from the noise model, compared with the measurement, and the 57-to-26 ratio discussed"]
+
+[[rubric]]
+step = "model"
+criterion = "States what is assumed: which terms are known and that they are exactly right, the noise model, the network and its initialisation, the reference solution and the integrator with their errors."
+levels = ["none listed", "listed", "listed, with which ones could change the conclusion (for instance a wrong known term, or correlated noise)"]
+
+[[rubric]]
+step = "method"
+criterion = "Compares the models over the fixed starts by the stated rule, reports the count with both medians and the ratio, and does not pick starts."
+levels = ["asserted, or from one run", "counts without the rule", "counted, judged by the rule, with the errors that support it"]
+
+[[rubric]]
+step = "verification"
+criterion = "Shows the gradient is right (against central differences), that training reached the noise floor for both models, and that more training does not change the answer; keeps this separate from validation."
+levels = ["none, or mixed with validation", "some checks", "all three, each with its number"]
+
+[[rubric]]
+step = "validation"
+criterion = "Checks what the network learned against the true missing term where the data are, and shows a training window where the prediction fails, with the reason."
+levels = ["absent", "numbers without interpretation", "the learned term checked, the failure shown and explained by the states the data did not visit"]
+
+[[rubric]]
+step = "uncertainty"
+criterion = "Reports the p-value, shows that the count moves when the starts move by one unit in the last place while the verdict does not, re-checks the conclusion with four times the noise and reports that it fails, and explains what the seeds do and do not sample."
+levels = ["absent", "a p-value without the re-checks", "all of them, with what the sixteen starts represent and what they do not (other data, other networks)"]
+
+[[rubric]]
+step = "report"
+criterion = "Every claim has its evidence; the validity range (noise level, window, this network and training) is stated; nothing is claimed for other systems, longer horizons or other noise. Length, code volume and the number of plots earn nothing."
+levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
+
+[pilot]
+status = "not run"
+needs = [
+  "one learner who has finished the scientific-ML course's units on adjoints (44) and universal ODEs (45) and has not seen this case",
+  "the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding",
+  "an instructor scores the finished report with the rubric, blind to the time data",
+  "a transfer task afterwards on an unseen problem (a damped oscillator with an unknown friction law): does the learner fix the starts and the decision rule before training, compare losses with the noise floor, and test where the data do not reach?",
+  "decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or uncertainty, the scaffolding is revised",
+]
+
+# ---- study mutants: each must fail milestone 3's acceptance tests -----------------------------
+
+[[mutant]]
+id = "best-start-only"
+file = "study.jl"
+find = "const SEEDS = 1:16"
+replace = "const SEEDS = 4:4"
+description = "one hand-picked start instead of sixteen: no count, no test"
+
+[[mutant]]
+id = "known-terms-wrong"
+file = "study.jl"
+find = "model(kind::Symbol) = kind === :ude ? UDE(TRUTH.alpha, TRUTH.gamma) : NeuralODE()"
+replace = "model(kind::Symbol) = kind === :ude ? UDE(TRUTH.alpha, 0.0) : NeuralODE()"
+description = "the UDE's death term left out: the comparison is not of the model in the question"
+
+[[mutant]]
+id = "tested-on-training-window"
+file = "study.jl"
+find = "cols = (nobs(T_TRAIN)+1):nobs(T_TEST)"
+replace = "cols = 1:nobs(T_TRAIN)"
+description = "the error measured on the data the models were fitted to: it rewards fitting the noise"
+
+[[mutant]]
+id = "adam-only"
+file = "study.jl"
+find = "w, L, _ = bfgs(fg, wa; iters = bfgs_iters)"
+replace = "w, L = wa, fg(wa)[1]"
+description = "training stops after Adam: the UDE is left far above the noise floor"
+
+[[mutant]]
+id = "two-sided-verdict-inverted"
+file = "study.jl"
+find = "return pu < ALPHA ? \"ude\" : pn < ALPHA ? \"node\" : \"neither\""
+replace = "return pu < ALPHA ? \"node\" : pn < ALPHA ? \"ude\" : \"neither\""
+description = "the verdict names the losing model"
+
+[[mutant]]
+id = "robust-not-perturbed"
+file = "study.jl"
+find = "noisy = compare(noisy_data(Xtr, NOISY * NOISE), X)"
+replace = "noisy = compare(noisy_data(Xtr, NOISE), X)"
+description = "the perturbed assumption is not perturbed: the robustness check cannot fail"
+
+[[mutant]]
+id = "noise-floor-from-noise-free"
+file = "study.jl"
+find = "floor_ = msq(data, Xtr)"
+replace = "floor_ = msq(data, data) + 1e-12"
+description = "the floor computed as zero (plus a guard): every loss looks enormous"
+
+# ---- what each hidden acceptance testset checks (shown when it fails; the test code is not) ----
+
+[behaviours]
+network-layout-other-weights = "network follows the documented layout for weights and states other than the visible tests', including large and negative inputs."
+network-pullback-dot-test = "network_pullback! agrees with central differences and with the forward-mode dot-product test at other weights, adds to gw, and does not change w."
+rhs-other-rates = "rhs for a UDE uses the model's own alpha and gamma, and a neural ODE is the network alone."
+rhs-pullback-known-part = "rhs_pullback! returns the known terms' derivative plus the network's, and adds the same weight gradient as network_pullback!."
+rk4-nonlinear-order = "rk4_step has local error of order 5 on a nonlinear problem, is exact for constant and linear right-hand sides to rounding, and works on any callable."
+loss-other-data = "loss_and_gradient computes the documented loss for other data, step and observation spacing, and is zero on the model's own trajectory."
+adjoint-gradient-other-problems = "The adjoint gradient matches central differences for both models at other weights, data and spacings, including a single observation interval."
+adam-trajectory = "adam follows the documented update for several steps on a problem with gradients of different sizes, and leaves w0 unchanged."
+bfgs-other-problems = "bfgs minimises a rotated quadratic and Rosenbrock from another start, never accepts a step that raises the loss, stops at a zero gradient, and leaves w0 unchanged."
+helpers-on-their-definitions = "truth_states, noisy_data, test_error, sign_test, verdict and term_error compute what their docstrings say."
+study-returns-every-claim = "study() returns a Dict with every claim id of the case."
+operating-point-and-data = "study() reports the operating point unchanged, and its noise floor, reference and integrator errors agree with recomputation."
+the-comparison-recomputed = "The wins, medians and verdict follow from the test errors, recomputed for two starts with your own training."
+the-answer = "With the stated training the UDE wins clearly more starts than the neural ODE, with a median error ratio well above 1, and the UDE's losses end below the noise floor."
+verification-numbers = "The adjoint gradient agrees with central differences, and more BFGS iterations leave the verdict unchanged."
+validation-short-window = "Trained on [0, 2] the UDE loses most starts and its median test error is far larger than on [0, 3]."
+robustness-more-noise = "With noise four times larger the median error ratio collapses toward 1, below the ratio with the stated noise, and the verdict and holds/fails follow from your own count."

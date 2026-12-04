@@ -1,0 +1,134 @@
+---
+title: "Missing physics: does a UDE predict beyond its data better than a neural ODE?"
+author: "Reference report (julia-tutor authors)"
+format: html
+---
+
+<!--
+The reference report. `tutor case verify ude` checks that it has no
+findings against the reference study(), and the report fixtures
+(case/report_fixtures.toml) are small edits of it, each with the findings
+it must produce. Change a number here only after re-running the study.
+-->
+
+## Question
+
+A predator-prey system is observed on [0, 3{claim:t_train}] with noise of
+standard deviation 0.005{claim:noise_level} times each species' mean. The
+prey's growth and the predator's death are known; the interaction between
+the two is not. A universal differential equation (UDE) keeps the known
+terms and learns the rest with a small network; a neural ODE learns the
+whole right-hand side with the same network. Which one predicts the states
+on (3, 6{claim:t_test}] better, from the same initial weights, over
+16{claim:n_seeds} fixed starts? The decision rule, fixed before training,
+is a one-sided sign test at level 0.05 on the number of starts each model
+wins; a ratio of median errors between 0.5 and 2 is not called a
+difference.
+
+## Scales and estimate
+
+Each model has 57{claim:n_weights} weights and sees 26{claim:n_obs}
+observed numbers, so either can fit the data with weights to spare. The
+true model cannot fit the noise, so its loss on the data is the scale every
+fit should be judged against. One solve of the true model gives means of
+2.25 (prey) and 1.61 (predator) over [0, 3]; the loss is half the mean of
+the squared noise over both species, so I expected 0.005^2 (2.25^2 +
+1.61^2) / 2. My estimate, before any training, was
+9.6e-5{estimate:noise_floor}. The noise actually drawn gives
+1.04e-4{claim:noise_floor}, within the 28% spread that 26 squared normals
+have.
+
+## Model and assumptions
+
+The truth is Lotka-Volterra with prey growth 1.3, predation 0.9,
+conversion 0.8 and predator death 1.8, from (3, 1). The reference solution
+is RK4 with step 0.001; with step 0.0005 it differs by at most
+4.1e-13{claim:ref_diff}, so its error is far below the noise. The models
+are integrated by RK4 with step 0.05, whose largest error on the true
+system over [0, 6] is 2.8e-6{claim:rk4_err}: also far below a noise of
+about 1e-2, so a model's test error measures what it learned, not the
+integrator. The gradient is the discrete adjoint through those RK4 steps,
+exact for the discretised loss. Training is Adam (1000 steps, learning
+rate 0.05) followed by BFGS (500 iterations), the same for both models.
+The test error is the root mean square over both species on (3, 6],
+relative to their mean.
+
+## Method choice
+
+The UDE's test error is the smaller in 13{claim:wins} of
+16{claim:n_seeds} starts. Its median test error is 0.057{claim:med_ude}
+against 0.30{claim:med_node} for the neural ODE, and the median over
+starts of the error ratio is 3.6{claim:err_ratio}. The sign test's
+verdict is ude{claim:choice}.
+
+The ratio is well above 2, so the difference is large as well as
+frequent. The neural ODE has to learn the growth and death terms from
+three time units of data and extrapolate them; the UDE only has to learn
+the interaction, and its known terms carry the prediction past the data.
+
+## Verification
+
+The adjoint gradient agrees with central differences to
+1.6e-9{claim:grad_err} of the largest gradient entry, the size the
+differences' own rounding error allows.
+
+In units of the noise floor the UDE's final training losses run from
+0.24{claim:lf_ude_min} to 0.50{claim:lf_ude_max}, and the neural ODE's
+from 0.095{claim:lf_node_min} to 2.3{claim:lf_node_max}. Every UDE fit
+ends below the floor, and so do the best neural ODE fits: they fit part of
+the noise. The lowest training loss of all is a neural ODE's, yet the
+neural ODE has the larger test errors: a lower training loss does not
+mean a better prediction.
+
+With 500{claim:more_iters} more BFGS iterations the UDE wins
+13{claim:wins_more} starts, the same as before: the answer did not move
+with a longer training budget.
+
+## Validation
+
+Within the training data the UDE's network has learned the missing term:
+its largest error on the training states is 0.017{claim:term_err} of the
+term's largest value (median over starts).
+
+Trained on [0, 2{claim:short_t}] instead, the UDE wins only
+3{claim:short_wins} starts. Its median test error grows to
+3.4{claim:short_med_ude}, while the neural ODE's is
+0.74{claim:short_med_node}: the UDE's prediction runs away.
+
+The learned term is the reason: on the states of the test window its
+error is 0.54{claim:short_term_err} of the term's size. Two time units
+do not cover the states the prediction passes through, and the known
+growth term amplifies the network's error there. A UDE predicts beyond its
+data only where its network was trained on the states the prediction
+needs.
+
+## Uncertainty and sensitivity
+
+If the models were no different each start would be a coin flip, and
+13{claim:wins} or more wins of 16 would happen with probability
+0.011{claim:p_ude}, below 0.05.
+
+Training is chaotic: with every initial weight moved by one unit in the
+last place, the UDE wins 14{claim:wins_jitter} starts instead of
+13{claim:wins}, and the verdict is again ude{claim:choice_jitter}. A
+single start's outcome is not reproducible across rounding, which is why
+the answer is a count over fixed starts and not one training run.
+
+With noise 4{claim:robust_factor} times larger the UDE wins
+8{claim:robust_wins} starts, with a p-value of 0.60{claim:robust_p_ude}
+and the verdict neither{claim:robust_choice}, so the conclusion
+fails{claim:robust_holds}. The median error ratio falls to
+0.98{claim:robust_ratio}: the two models predict equally badly. My
+reading, not tested here, is that the noise now hides the interaction the
+network has to learn, so the known terms no longer give the UDE an edge.
+
+## Claims and limits
+
+With the noise and window stated, a UDE that knows the growth and death
+terms predicts the next three time units about 3.6 times better than a
+neural ODE (median), and wins more often than chance would give. The
+claim was tested for predictions up to t = 6{claim:valid_t_max} at a
+noise of 0.005{claim:valid_noise} of the means, for one system, one
+network size and one training protocol. It fails with four times the
+noise and with a training window that ends at t = 2. It says nothing about
+other systems, longer horizons, or a UDE whose known terms are wrong.

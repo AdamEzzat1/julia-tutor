@@ -1,0 +1,30 @@
+== tutor explain: sindy, stage 2 ==
+
+Start here: hole `sg_diff` at src/SindyKit.jl:215
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: noise-smoothing.
+
+Tests: 7/8 testsets pass
+  FAIL sg_diff  [17 failed, 0 errored; depends on: central_diff, sg_diff]
+       test/runtests.jl:98 FAIL all(abs.(D[:, 1] .- 2 .* tt) .< 1.0e-10) && all(abs.(D[:, 2] .+ 2) .< 1.0e-10)
+       test/runtests.jl:99 FAIL all(abs.(D[:, 3] .- (2 .* tt .- 1)) .< 1.0e-10)
+
+Holes at stage 2 (ranked by Ochiai over the measured test-to-hole map):
+  1. sg_diff            1.0   implemented  failing-deps=1 passing-deps=0  src/SindyKit.jl:215
+  2. central_diff       0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:186
+  3. lorenz             0.0   implemented  failing-deps=0 passing-deps=4  src/SindyKit.jl:102
+  4. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:119
+  5. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158
+  6. qr_lstsq           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:244
+  7. stlsq              0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:316
+  8. support_metrics    0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:352
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations central_diff(50 x 3): 1  (reference 1)
+  allocations library(50 x 3, degree 2): 19  (reference 19)
+  allocations lorenz: 0  (reference 0)
+  allocations rk4_step(lorenz): 0  (reference 0)
+  JET: not used by this project's measurements

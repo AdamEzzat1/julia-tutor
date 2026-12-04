@@ -1,0 +1,550 @@
+# The sindy case project (docs/CASES.md), a scientific-ML course case on
+# sparse regression under noise. It builds on unit 46 (SINDy on
+# Lotka-Volterra) and on the hole project in projects/sindy: milestones 1
+# and 2 are its two starter stages, milestone 3 is the study and the report.
+
+name = "sindy"
+project = "sindy"
+course = "sciml"
+env = "sciml"
+title = "SINDy under noise: does smoothing the derivative move the cliff?"
+summary = "Write the Lorenz system, RK4, a polynomial library, central differences, a Savitzky-Golay derivative, least squares by Householder QR, sequential thresholded least squares and the counts of true and false discoveries. Then measure, over ten noise patterns, up to what noise SINDy recovers the exact Lorenz equations with each derivative, how many of the terms it reports are false beyond that, and what actually sets the limit."
+
+question = """
+The Lorenz system is sampled every 0.001 time units on [0, 10], and each
+state is measured with Gaussian noise of a fixed fraction of its standard
+deviation. SINDy fits the derivatives with a degree-2 polynomial library
+(30 candidate coefficients, 7 of them nonzero in truth) by sequential
+thresholded least squares at threshold 0.5. Up to what noise level does it
+recover exactly the true 7 terms in at least 9 of 10 noise patterns, with
+central differences, and with a Savitzky-Golay derivative that averages
+over 21 samples? Does smoothing move that level (the cliff)? Past the
+cliff, what fraction of the terms it reports are false? And what limits
+the cliff, if not the derivative's noise?
+"""
+qoi = "For each derivative and each noise level in 0, 1, 2, 3, 5, 10 and 30% of each state's standard deviation: the number of the ten noise patterns whose recovered support is exactly the true one, and the false-discovery rate (false terms over all reported terms, pooled over the patterns). The cliff is the largest level up to which every level recovers in at least 9 of 10."
+accuracy = "The cliff is a level of the grid, so two derivatives tie unless their cliffs differ by at least one level: smoothing 'moves the cliff' only then. A false-discovery rate is reported to two digits; counts are out of ten."
+emphasised = ["method", "verification", "validation", "uncertainty"]
+estimate_prompt = "Before computing any derivative, estimate the standard deviation of the central difference's error in dx/dt at 1% noise: the noise in x has standard deviation 0.01 times x's standard deviation (read it off the clean samples), the samples are 0.001 apart, and the noise at neighbouring samples is independent. Write the estimate in the report with an {estimate:fd_noise_x} tag."
+
+[data]
+kind = "simulated, with the generator and the true parameters given"
+description = """
+The data are simulated: Lorenz with sigma = 10, rho = 28, beta = 8/3 from
+(x, y, z) = (-8, 8, 27), integrated by RK4 with step 0.001 (halving the
+step changes the states by far less than the smallest noise), sampled at
+every step on [0, 10]: 10 001 samples. Noise pattern s (s = 1 to 10) is a
+10 001 x 3 matrix of standard normal draws made from StableRNG(s) by the
+Box-Muller transform given in study.jl; at level eta, column j of the data
+is the clean column plus eta times its standard deviation times column j
+of the pattern. The same pattern is used at every level, so two levels
+differ only in the size of the noise. Fifty samples at each end are
+dropped from every fit, so every derivative is compared on the same 9901
+samples. Nothing is downloaded.
+"""
+
+[[data.difficulty]]
+what = "A central difference divides the difference of two noisy samples by 2 dt, so at dt = 0.001 a 1% noise in x becomes a derivative error of the same size as the derivative itself. Least squares over ten thousand samples averages much of it away; the question is what it cannot average away."
+kc = "finite-differences"
+
+[[data.difficulty]]
+what = "The noise is not only in the derivative. The library is built from the noisy states, so its columns x^2, x y, x z carry noise too (errors in variables). Least squares assumes the columns are exact; noisy columns shrink the real coefficients and leak signal into other columns, and smoothing the derivative does nothing about it."
+kc = "sparse-regression"
+
+[[data.difficulty]]
+what = "Smoothing has a price: averaging over a window flattens the fast parts of the trajectory and biases the derivative. The smallest true coefficient (-1 on y in dy/dt) is the first to shrink below the threshold, and a window that is too wide loses it with no noise at all."
+kc = "noise-smoothing"
+
+[[data.difficulty]]
+what = "Ten noise patterns per level give counts out of ten. Two derivatives whose counts differ by one or two at a level have not been shown to differ; the cliff, defined on a grid, is coarse on purpose."
+kc = "false-discovery"
+
+[[milestone]]
+id = 1
+title = "The data: Lorenz, one RK4 step, the library, central differences"
+stage = 1
+goal = "Fill the four stage-1 holes (`tutor start sindy 1 <dir>`) until the visible tests pass, then run `tutor case check <dir> 1`. The hidden acceptance tests use other states, parameters, sizes and functions, so code fitted to the visible tests does not pass."
+acceptance = "acceptance/m1.jl"
+steps = ["model", "verification"]
+
+[[milestone]]
+id = 2
+title = "The regression: Savitzky-Golay, Householder QR, STLSQ, the support counts"
+stage = 2
+goal = "Start stage 2 (`tutor case start sindy <dir>`). It opens all eight holes and adds study.jl and report.qmd. Then run `tutor case check <dir> 2`."
+acceptance = "acceptance/m2.jl"
+steps = ["method", "verification"]
+
+[[milestone]]
+id = 3
+title = "The study and the report"
+stage = 2
+goal = "Write study.jl (its docstrings are the spec) and report.qmd, then run `tutor case check <dir> 3`. This runs the hidden acceptance tests on your study, runs `study()` twice in fresh processes, and checks every tagged number in the report against what your code computed. study() makes about 360 fits on 9901 samples; the reference takes about 16 seconds on a laptop."
+acceptance = "acceptance/m3.jl"
+steps = ["question", "scales", "model", "method", "verification", "validation", "uncertainty", "report"]
+report = true
+
+# ---- the report's checked claims ---------------------------------------------------------------
+#
+# A claim is a value written in report.qmd immediately before a tag:
+# `0.02{claim:cliff_fd}`, `tie{claim:choice}`. The value must equal what
+# your `study()` returns for that id: within half a unit of the last written
+# digit; integers written without a decimal point must be exact.
+
+[report]
+tolerance = "deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more"
+
+[[claim]]
+id = "n_samples"
+section = "question"
+text = "the number of samples every fit uses"
+
+[[claim]]
+id = "dt"
+section = "question"
+text = "the sampling interval"
+
+[[claim]]
+id = "t_end"
+section = "question"
+text = "the end of the time span of the data"
+
+[[claim]]
+id = "lambda"
+section = "question"
+text = "the STLSQ threshold"
+
+[[claim]]
+id = "w"
+section = "question"
+text = "the Savitzky-Golay half-width, in samples"
+
+[[claim]]
+id = "n_seeds"
+section = "question"
+text = "the number of noise patterns per level"
+
+[[claim]]
+id = "recover_min"
+section = "question"
+text = "the number of patterns out of ten that must recover the true support for a level to count"
+
+[[claim]]
+id = "n_candidates"
+section = "question"
+text = "the number of candidate coefficients in the degree-2 library"
+
+[[claim]]
+id = "n_terms_true"
+section = "question"
+text = "the number of nonzero coefficients in the true system"
+
+[[claim]]
+id = "sd_dx"
+section = "scales"
+min_digits = 2
+text = "the standard deviation of the true dx/dt over the samples"
+
+[[claim]]
+id = "fd_noise_x"
+section = "scales"
+min_digits = 2
+text = "the standard deviation of the central difference's error in dx/dt at 1% noise, pattern 1"
+
+[[claim]]
+id = "sg_noise_x"
+section = "scales"
+min_digits = 2
+text = "the standard deviation of the Savitzky-Golay derivative's error in dx/dt at 1% noise, pattern 1"
+
+[[claim]]
+id = "rk4_diff"
+section = "model"
+min_digits = 1
+text = "the largest difference between the data's states and those from half the step"
+
+[[claim]]
+id = "cliff_fd"
+section = "method"
+min_digits = 1
+text = "the cliff with central differences"
+
+[[claim]]
+id = "cliff_sg"
+section = "method"
+min_digits = 1
+text = "the cliff with the Savitzky-Golay derivative"
+
+[[claim]]
+id = "choice"
+section = "method"
+kind = "word"
+words = ["fd", "sg", "tie"]
+text = "which derivative's cliff is at the higher noise level"
+
+[[claim]]
+id = "fdr_fd_mid"
+section = "method"
+min_digits = 2
+text = "the false-discovery rate with central differences at 10% noise"
+
+[[claim]]
+id = "fdr_sg_mid"
+section = "method"
+min_digits = 2
+text = "the false-discovery rate with the Savitzky-Golay derivative at 10% noise"
+
+[[claim]]
+id = "fdr_fd_hi"
+section = "method"
+min_digits = 2
+text = "the false-discovery rate with central differences at 30% noise"
+
+[[claim]]
+id = "fdr_sg_hi"
+section = "method"
+min_digits = 2
+text = "the false-discovery rate with the Savitzky-Golay derivative at 30% noise"
+
+[[claim]]
+id = "exact_coef_err"
+section = "verification"
+min_digits = 1
+text = "the largest coefficient error when the exact derivatives are fitted"
+
+[[claim]]
+id = "fd_coef_err"
+section = "verification"
+min_digits = 2
+text = "the largest coefficient error from central differences without noise"
+
+[[claim]]
+id = "y_coef_fd"
+section = "verification"
+min_digits = 3
+text = "the coefficient of y in dy/dt from central differences without noise (true value -1)"
+
+[[claim]]
+id = "cliff_clean"
+section = "validation"
+min_digits = 1
+text = "the cliff with central differences when the library is built from the clean states"
+
+[[claim]]
+id = "w_mid"
+section = "validation"
+text = "the widest Savitzky-Golay half-width tried that keeps every true term without noise"
+
+[[claim]]
+id = "y_coef_mid"
+section = "validation"
+min_digits = 2
+text = "the coefficient of y in dy/dt from that half-width, without noise"
+
+[[claim]]
+id = "w_wide"
+section = "validation"
+text = "a half-width that loses a true term without noise"
+
+[[claim]]
+id = "wide_fn"
+section = "validation"
+text = "the number of true terms that half-width loses without noise"
+
+[[claim]]
+id = "valid_coef_err"
+section = "validation"
+min_digits = 2
+text = "the largest coefficient error of the model recovered at 1% noise, pattern 1"
+
+[[claim]]
+id = "valid_time"
+section = "validation"
+min_digits = 2
+text = "how long that model's simulation stays within 10% of each state's standard deviation of the truth"
+
+[[claim]]
+id = "rec_fd_next"
+section = "uncertainty"
+text = "the patterns out of ten that recover the true support with central differences at 3% noise"
+
+[[claim]]
+id = "rec_sg_next"
+section = "uncertainty"
+text = "the patterns out of ten that recover the true support with the Savitzky-Golay derivative at 3% noise"
+
+[[claim]]
+id = "robust_degree"
+section = "uncertainty"
+text = "the library degree of the robustness check"
+
+[[claim]]
+id = "robust_candidates"
+section = "uncertainty"
+text = "the number of candidate coefficients in that library"
+
+[[claim]]
+id = "robust_cliff_fd"
+section = "uncertainty"
+min_digits = 1
+text = "the cliff with central differences and the degree-3 library"
+
+[[claim]]
+id = "robust_cliff_sg"
+section = "uncertainty"
+min_digits = 1
+text = "the cliff with the Savitzky-Golay derivative and the degree-3 library"
+
+[[claim]]
+id = "robust_choice"
+section = "uncertainty"
+kind = "word"
+words = ["fd", "sg", "tie"]
+text = "which derivative's cliff is higher with the degree-3 library"
+
+[[claim]]
+id = "robust_fdr_fd"
+section = "uncertainty"
+min_digits = 2
+text = "the false-discovery rate with central differences and the degree-3 library at 3% noise"
+
+[[claim]]
+id = "robust_holds"
+section = "uncertainty"
+kind = "word"
+words = ["holds", "fails"]
+text = "whether the degree-2 answer holds with the degree-3 library"
+
+[[claim]]
+id = "valid_noise_max"
+section = "report"
+min_digits = 1
+text = "the largest noise level the conclusion was tested at"
+
+[[claim]]
+id = "valid_dt"
+section = "report"
+text = "the sampling interval the conclusion was tested at"
+
+# ---- required evidence ---------------------------------------------------------------------
+
+[[evidence]]
+id = "the-answer"
+text = "both cliffs and the choice"
+claims = ["cliff_fd", "cliff_sg", "choice"]
+same_paragraph = true
+
+[[evidence]]
+id = "false-discoveries"
+text = "the false-discovery rates past the cliff, both derivatives"
+claims = ["fdr_fd_mid", "fdr_sg_mid", "fdr_fd_hi", "fdr_sg_hi"]
+same_paragraph = true
+
+[[evidence]]
+id = "integrator-checked"
+text = "the data's integrator against a smaller step"
+claims = ["rk4_diff"]
+
+[[evidence]]
+id = "fit-checked"
+text = "the fit on exact derivatives, and on noiseless central differences"
+claims = ["exact_coef_err", "fd_coef_err"]
+
+[[evidence]]
+id = "mechanism"
+text = "the cliff with a clean library next to the cliff with the noisy one"
+claims = ["cliff_clean", "cliff_fd"]
+same_paragraph = true
+
+[[evidence]]
+id = "window-bias"
+text = "the smallest coefficient shrinking as the window widens, and the window that loses it"
+claims = ["w_mid", "y_coef_mid", "w_wide", "wide_fn"]
+same_paragraph = true
+
+[[evidence]]
+id = "model-in-time"
+text = "the recovered model's coefficient error and how long its simulation follows the truth"
+claims = ["valid_coef_err", "valid_time"]
+same_paragraph = true
+
+[[evidence]]
+id = "counts-out-of-ten"
+text = "the counts just past the cliff, with the threshold for a level to count"
+claims = ["rec_fd_next", "rec_sg_next", "recover_min"]
+same_paragraph = true
+
+[[evidence]]
+id = "robustness"
+text = "the answer re-checked with a bigger library, and whether it holds"
+claims = ["robust_degree", "robust_candidates", "robust_cliff_fd", "robust_cliff_sg", "robust_choice", "robust_holds"]
+same_paragraph = true
+
+[[evidence]]
+id = "validity-range"
+text = "the range where the conclusion was tested"
+claims = ["valid_noise_max", "valid_dt"]
+same_paragraph = true
+
+[[estimate]]
+id = "fd_noise_x"
+section = "scales"
+compare_with = "fd_noise_x"
+
+[robustness]
+assumption = "the library is the degree-2 polynomials, which contain the true model with few spare terms"
+perturbed = "a degree-3 library: 20 terms per equation, 60 candidate coefficients, of which the same 7 are nonzero"
+claims = ["robust_degree", "robust_candidates", "robust_cliff_fd", "robust_cliff_sg", "robust_choice", "robust_fdr_fd", "robust_holds"]
+
+# ---- discussion --------------------------------------------------------------------------------
+
+[[discussion]]
+kind = "prediction"
+text = "Before running the sweeps: smoothing over 21 samples cuts the derivative's noise by a large factor. By how many noise levels do you expect it to move the cliff?"
+measured_by = "cliff_sg"
+
+[[discussion]]
+kind = "prediction"
+text = "Before computing it: which true term do you expect to be lost first as the smoothing window widens, and why that one?"
+measured_by = "wide_fn"
+
+[[discussion]]
+kind = "rubric"
+text = "Smoothing cut the derivative's noise several times over and the cliff did not move. What does that say about where the error that sets the cliff comes from? Which of your measurements shows it?"
+
+[[discussion]]
+kind = "rubric"
+text = "A colleague reports that SINDy recovered a model from their data with no false terms. What would you ask about their noise level, sampling interval, threshold and library before believing that the terms are all real?"
+
+[[discussion]]
+kind = "rubric"
+text = "The model recovered at 1% noise has small coefficient errors, yet its simulation leaves the truth after a few time units. Is the model wrong? What would a fair test of a recovered chaotic model look like?"
+
+# ---- rubric (no software grades these) --------------------------------------------------------
+
+[[rubric]]
+step = "question"
+criterion = "States the question, the noise levels, the threshold, the library, what counts as recovered and what counts as moving the cliff, before any result."
+levels = ["missing or vague", "stated, but the decision rule is chosen after the results", "stated, with the decision rule and why counts out of ten need one"]
+
+[[rubric]]
+step = "scales"
+criterion = "Estimates the central difference's error at 1% noise before computing it, compares it with the measured error and with the size of the derivative, and says why the fit can still succeed."
+levels = ["no estimate", "an estimate without a method", "an estimate from the noise and the stencil, compared with the measurement and the signal"]
+
+[[rubric]]
+step = "model"
+criterion = "States what is assumed: the true model lies in the library, the noise is independent and Gaussian, the threshold's meaning (half the smallest true coefficient), and the integrator's error."
+levels = ["none listed", "listed", "listed, with which ones could change the conclusion (a library missing a term, correlated noise, a threshold above a true coefficient)"]
+
+[[rubric]]
+step = "method"
+criterion = "Reports both sweeps, both cliffs and the choice by the stated rule, and the false-discovery rates past the cliff."
+levels = ["one derivative only", "both cliffs without the false discoveries", "cliffs, choice and false-discovery rates for both"]
+
+[[rubric]]
+step = "verification"
+criterion = "Shows that exact derivatives give the exact coefficients, that noiseless central differences recover the support with a small bias, and that the integrator's error is negligible; keeps this separate from validation."
+levels = ["none, or mixed with validation", "some checks", "all three, each with its number"]
+
+[[rubric]]
+step = "validation"
+criterion = "Tests the explanation: a clean library moves the cliff, a wider window erodes the smallest coefficient, and the recovered model is simulated against the truth with the horizon explained by chaos."
+levels = ["absent", "one of the three", "all three, interpreted"]
+
+[[rubric]]
+step = "uncertainty"
+criterion = "Says what ten patterns per level can and cannot show, reports the counts past the cliff, and re-checks the answer with the degree-3 library, reporting whether it holds."
+levels = ["absent", "counts or the re-check, not both", "both, with the coarseness of a grid cliff stated"]
+
+[[rubric]]
+step = "report"
+criterion = "Every claim has its evidence; the validity range (the Lorenz system, 0.001 sampling, Gaussian independent noise up to 30%, degree-2 and 3 libraries, one threshold) is stated; nothing is claimed for other systems, other thresholds or real data. Length, code volume and the number of plots earn nothing."
+levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
+
+[pilot]
+status = "not run"
+needs = [
+  "one learner who has finished the scientific-ML course's unit on SINDy (46) and the scientific-computing course's unit on convergence (31), and has not seen this case",
+  "the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding",
+  "an instructor scores the finished report with the rubric, blind to the time data",
+  "a transfer task afterwards on an unseen problem (a damped cubic oscillator with noise in position only): does the learner separate noise in the derivative from noise in the library, and count false discoveries over several noise patterns?",
+  "decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or validation, the scaffolding is revised",
+]
+
+# ---- study mutants: each must fail milestone 3's acceptance tests -----------------------------
+
+[[mutant]]
+id = "library-always-clean"
+file = "study.jl"
+find = "L = library((clean_library ? X0 : X)[ROWS, :]; degree)"
+replace = "L = library(X0[ROWS, :]; degree)"
+description = "the library built from the clean states in every fit: the noise in the variables disappears and the cliff moves, a result no measured data could give"
+
+[[mutant]]
+id = "sg-rows-misaligned"
+file = "study.jl"
+find = "sg_diff(X, H; w)[TRIM-w+1:NS-TRIM-w, :]"
+replace = "sg_diff(X, H; w)[1:NS-2TRIM, :]"
+description = "the smoothed derivative taken from the wrong rows, so each derivative is paired with a state 40 samples away"
+
+[[mutant]]
+id = "cliff-skips-failed-levels"
+file = "study.jl"
+find = "r.recovered >= RECOVER_MIN || break"
+replace = "r.recovered >= RECOVER_MIN || continue"
+description = "the cliff taken as the highest level that recovers, even after a level that did not: a lucky level past the cliff moves it"
+
+[[mutant]]
+id = "fdr-over-true-terms"
+file = "study.jl"
+find = "r.fp / (r.tp + r.fp)"
+replace = "r.fp / (r.tp + r.fn)"
+description = "false discoveries divided by the true terms instead of by the reported terms"
+
+[[mutant]]
+id = "one-noise-pattern"
+file = "study.jl"
+find = "m = support_metrics(fit(noisy(eta, s), method; degree, clean_library), truth)"
+replace = "m = support_metrics(fit(noisy(eta, 1), method; degree, clean_library), truth)"
+description = "the same noise pattern ten times: counts of 0 or 10 that say nothing about how often"
+
+[[mutant]]
+id = "tie-called-for-fd"
+file = "study.jl"
+find = "cfd > csg ? \"fd\" : csg > cfd ? \"sg\" : \"tie\""
+replace = "cfd >= csg ? \"fd\" : \"sg\""
+description = "equal cliffs reported as a win for central differences: the decision rule has no tie"
+
+[[mutant]]
+id = "robust-not-perturbed"
+file = "study.jl"
+find = "const ROBUST_DEGREE = 3"
+replace = "const ROBUST_DEGREE = 2"
+description = "the perturbed assumption is not perturbed: the robustness check cannot fail"
+
+[[mutant]]
+id = "valid-time-without-scale"
+file = "study.jl"
+find = "abs(u[j] - v[j]) > VALID_TOL * SD[j]"
+replace = "abs(u[j] - v[j]) > VALID_TOL"
+description = "the divergence measured against 0.1 in absolute terms, not 10% of each state's standard deviation of about 8"
+
+# ---- what each hidden acceptance testset checks (shown when it fails; the test code is not) ----
+
+[behaviours]
+lorenz-other-states = "lorenz gives the documented derivatives at other states and parameters, and its divergence is -(sigma + 1 + beta)."
+rk4-other-problems = "rk4_step is exact to rounding for one rotation step, has global order 4 on Lorenz with other parameters, and works for tuples of any length and any callable."
+library-other-data = "library builds every documented product column for degrees 1 to 3 on other data, accepts integers, and leaves its input unchanged."
+central-diff-other-functions = "central_diff has the documented second-order error on a cubic, inside and at both ends, and treats columns independently."
+sg-diff-bias-and-definition = "sg_diff has the documented bias on a cubic, computes the documented window sum on random data, and returns n - 2w rows."
+qr-lstsq-other-problems = "qr_lstsq solves other tall systems, satisfies the normal equations for inconsistent ones, stays accurate on an ill-conditioned fit where the normal equations would not, and leaves its inputs unchanged."
+stlsq-other-problems = "stlsq recovers a sparse support from slightly noisy data, fits each column independently, honours iters = 0, and keeps negative coefficients by their size."
+support-metrics-other-matrices = "support_metrics counts true discoveries, false discoveries and misses by which entries are zero, on other matrices."
+helpers-on-their-definitions = "derivative, fit, cliff, fdr, choice and valid_time compute what their docstrings say."
+study-returns-every-claim = "study() returns a Dict with every claim id of the case."
+operating-point-and-scales = "study() reports the operating point unchanged, and its derivative noise, scales and integrator check agree with their predictions and recomputation."
+the-answer = "study()'s cliffs, choice, counts past the cliff and false-discovery rates are the measured ones, and its counts come from the ten distinct noise patterns."
+verification-numbers = "study()'s fits on exact and on noiseless derivatives are as accurate as the stencil allows."
+validation-mechanism-and-window = "study()'s clean-library cliff, window erosion and recovered-model horizon are in the measured ranges."
+robustness-degree-three = "study()'s degree-3 re-check reports its library, cliffs in range, and a choice and verdict consistent with them."

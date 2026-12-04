@@ -1219,6 +1219,367 @@
     {
       "baseline": {
         "allocations": {
+          "expected_cases(8 days, m = 8)": 1,
+          "poisson_nll(8 days)": 0,
+          "rk4_step(sir)": 0,
+          "sir": 0
+        },
+        "inferred": {
+          "expected_cases": "Vector{Float64}",
+          "fd_hessian": "Matrix{Float64}",
+          "poisson_nll": "Float64",
+          "profile_interval": "Tuple{Float64, Float64}",
+          "rk4_step": "Tuple{Float64, Float64}",
+          "sir": "Tuple{Float64, Float64}"
+        },
+        "jet": {
+          "status": "not used by this project's measurements"
+        }
+      },
+      "deps": {
+        "expected_cases": [
+          "IdentKit/expected cases"
+        ],
+        "fd_hessian": [
+          "IdentKit/finite-difference hessian"
+        ],
+        "nelder_mead": [
+          "IdentKit/nelder-mead",
+          "IdentKit/profile"
+        ],
+        "poisson_nll": [
+          "IdentKit/poisson likelihood"
+        ],
+        "profile": [
+          "IdentKit/profile"
+        ],
+        "profile_interval": [
+          "IdentKit/profile interval"
+        ],
+        "rk4_step": [
+          "IdentKit/expected cases",
+          "IdentKit/rk4 order"
+        ],
+        "sir": [
+          "IdentKit/expected cases",
+          "IdentKit/sir right-hand side"
+        ]
+      },
+      "fixtures": [
+        {
+          "body": "inf = gamma * u[1] * u[2]\nreturn (-inf, inf - beta * u[2])\n",
+          "description": "gamma used as the infection rate and beta as the recovery rate: the equations keep their shape, so the model still runs and still conserves people",
+          "expect_start": "sir",
+          "golden": "== tutor explain: ident, stage 1 ==\n\nStart here: hole `sir` at src/IdentKit.jl:66\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: compartment-model.\n\nTests: 6/8 testsets pass\n  FAIL IdentKit/sir right-hand side  [3 failed, 0 errored; depends on: sir]\n       test/runtests.jl:15 FAIL isapprox(d[1], -0.09; rtol = 4 * EPS) && isapprox(d[2], 0.09 - 0.06; rtol = 8 * EPS)\n       test/runtests.jl:20 FAIL isapprox(d[1] + d[2], -g * u[2]; atol = (4 * EPS) * (b * u[1] * u[2] + g * u[2]))  evaluated: isapprox(-0.02, -0.005; atol = 2.0428104e-17)\n  FAIL IdentKit/expected cases  [1 failed, 0 errored; depends on: expected_cases, rk4_step, sir]\n       test/runtests.jl:75 FAIL isapprox(r, 0.28; rtol = 0.03)  evaluated: isapprox(-0.28029973, 0.28; rtol = 0.03)\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. sir                1.0   implemented  failing-deps=2 passing-deps=0  src/IdentKit.jl:66\n  2. expected_cases     0.71  implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:100\n  3. rk4_step           0.5   implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:82\n  4. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "sir",
+          "misconception": "rate-roles",
+          "name": "sir-rates-swapped",
+          "stage": 1
+        },
+        {
+          "body": "k1 = f(u)\nk2 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))\nk3 = f((u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2]))\nk4 = f((u[1] + h / 2 * k3[1], u[2] + h / 2 * k3[2]))\nreturn (u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),\n        u[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]))\n",
+          "description": "the fourth stage evaluated at u + h/2 k3 like the middle two, instead of at the end of the step: still consistent, but second order",
+          "expect_start": "rk4_step",
+          "golden": "== tutor explain: ident, stage 1 ==\n\nStart here: hole `rk4_step` at src/IdentKit.jl:82\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: runge-kutta-stages.\n\nTests: 6/8 testsets pass\n  FAIL IdentKit/rk4 order  [3 failed, 0 errored; depends on: rk4_step]\n       test/runtests.jl:41 FAIL 3.8 < log2(err(n) / err(2n)) < 4.2  evaluated: 3.8 < 1.0536343 < 4.2\n       test/runtests.jl:41 FAIL 3.8 < log2(err(n) / err(2n)) < 4.2  evaluated: 3.8 < 1.0254962 < 4.2\n  FAIL IdentKit/expected cases  [1 failed, 0 errored; depends on: expected_cases, rk4_step, sir]\n       test/runtests.jl:69 FAIL maximum(abs.(mu .- mu64)) < 0.0001  evaluated: 0.83336428 < 0.0001\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. rk4_step           1.0   implemented  failing-deps=2 passing-deps=0  src/IdentKit.jl:82\n  2. expected_cases     0.71  implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:100\n  3. sir                0.5   implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:66\n  4. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "rk4_step",
+          "misconception": "runge-kutta-stage-points",
+          "name": "rk4_step-last-stage-half-step",
+          "stage": 1
+        },
+        {
+          "body": "beta, gamma, rho = to_natural(theta)\nu = (1.0 - I0, I0)\nmu = Vector{Float64}(undef, ndays)\nfor d in 1:ndays\n    for _ in 1:m\n        u = rk4_step(v -> sir(v, beta, gamma), u, 1.0 / m)\n    end\n    mu[d] = rho * POP * (1.0 - I0 - u[1])\nend\nreturn mu\n",
+          "description": "the cumulative infections since day 0 reported each day instead of that day's new ones: the curve rises to a plateau instead of peaking",
+          "expect_start": "expected_cases",
+          "golden": "== tutor explain: ident, stage 1 ==\n\nStart here: hole `expected_cases` at src/IdentKit.jl:100\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: observation-model.\n\nTests: 7/8 testsets pass\n  FAIL IdentKit/expected cases  [2 failed, 0 errored; depends on: expected_cases, rk4_step, sir]\n       test/runtests.jl:64 FAIL isapprox(tot, 0.3 * POP * ((1 - I0) - S80); rtol = 1.0e-10)  evaluated: isapprox(154060.24, 2727.1193; rtol = 1.0e-10)\n       test/runtests.jl:75 FAIL isapprox(r, 0.28; rtol = 0.03)  evaluated: isapprox(0.43843301, 0.28; rtol = 0.03)\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. expected_cases     1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:100\n  2. sir                0.71  implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:66\n  3. rk4_step           0.71  implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:82\n  4. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:122\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "expected_cases",
+          "misconception": "daily-versus-cumulative",
+          "name": "expected_cases-cumulative",
+          "stage": 1
+        },
+        {
+          "body": "s = 0.0\nfor k in eachindex(y, mu)\n    m = mu[k]\n    (isfinite(m) && m > 0) || return Inf\n    s += m + y[k] * log(m)\nend\nreturn s\n",
+          "description": "mu + y log(mu): the minus sign of the log term lost when negating the log-likelihood y log(mu) - mu",
+          "expect_start": "poisson_nll",
+          "golden": "== tutor explain: ident, stage 1 ==\n\nStart here: hole `poisson_nll` at src/IdentKit.jl:125\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: likelihood.\n\nTests: 7/8 testsets pass\n  FAIL IdentKit/poisson likelihood  [2 failed, 0 errored; depends on: poisson_nll]\n       test/runtests.jl:83 FAIL isapprox(poisson_nll([3, 0, 5], [2.0, 1.5, 5.0]), ((2 - 3 * log(2)) + 1.5 + 5) - 5 * log(5); rtol = 8 * EPS)  evaluated: isapprox(18.626631, -1.6266311; rtol = 1.7763568e-15)\n       test/runtests.jl:87 FAIL nll(5.0) < nll(4.99) && nll(5.0) < nll(5.01)\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. poisson_nll        1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:125\n  2. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66\n  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82\n  4. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "poisson_nll",
+          "misconception": "negative-log-likelihood-signs",
+          "name": "poisson_nll-log-term-sign",
+          "stage": 1
+        },
+        {
+          "body": "n = length(x0)\nX = fill(Vector{Float64}(x0), n + 1)\nfor i in 1:n\n    X[i+1][i] += step\nend\nF = [f(x) for x in X]\nits = 0\nfor it in 1:iters\n    p = sortperm(F)\n    X = X[p]\n    F = F[p]\n    F[end] - F[1] <= tol * (abs(F[1]) + tol) && break\n    c = zeros(n)\n    for i in 1:n, j in 1:n\n        c[j] += X[i][j] / n\n    end\n    xw = X[end]\n    xr = c .+ (c .- xw)\n    fr = f(xr)\n    if fr < F[1]\n        xe = c .+ 2 .* (c .- xw)\n        fe = f(xe)\n        if fe < fr\n            X[end], F[end] = xe, fe\n        else\n            X[end], F[end] = xr, fr\n        end\n    elseif fr < F[n]\n        X[end], F[end] = xr, fr\n    else\n        xc = fr < F[end] ? c .+ (xr .- c) ./ 2 : c .+ (xw .- c) ./ 2\n        fc = f(xc)\n        if fc < min(fr, F[end])\n            X[end], F[end] = xc, fc\n        else\n            for i in 2:n+1\n                X[i] = X[1] .+ (X[i] .- X[1]) ./ 2\n                F[i] = f(X[i])\n            end\n        end\n    end\n    its = it\nend\nk = argmin(F)\nreturn X[k], F[k], its\n",
+          "description": "the start simplex built with fill(copy(x0), n + 1): every vertex is the same array, so each step moves all of them and the simplex has no volume",
+          "expect_start": "nelder_mead",
+          "golden": "== tutor explain: ident, stage 2 ==\n\nStart here: hole `nelder_mead` at src/IdentKit.jl:158\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: derivative-free-search.\n\nTests: 6/8 testsets pass\n  FAIL IdentKit/nelder-mead  [4 failed, 0 errored; depends on: nelder_mead]\n       test/runtests.jl:102 FAIL maximum(abs.(x .- [1.0, -2.0])) < 0.0001 && (fx < 1.0e-8 && x0 == [0.0, 0.0])\n       test/runtests.jl:103 FAIL 0 < its < 2000  evaluated: 0 < 0 < 2000\n  FAIL IdentKit/profile  [2 failed, 0 errored; depends on: nelder_mead, profile]\n       test/runtests.jl:136 FAIL all(isapprox.(v, (0.1 .* grid .^ 2) ./ 1.1; atol = 1.0e-8))\n       test/runtests.jl:139 FAIL all((<)(1.0e-8), profile(g, [0.0, 1.0], 1, grid))\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. nelder_mead        1.0   implemented  failing-deps=2 passing-deps=0  src/IdentKit.jl:158\n  2. profile            0.71  implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:268\n  3. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66\n  4. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82\n  5. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100\n  6. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125\n  7. fd_hessian         0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:233\n  8. profile_interval   0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:310\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "nelder_mead",
+          "misconception": "fill-shares-one-array",
+          "name": "nelder_mead-aliased-simplex",
+          "stage": 2
+        },
+        {
+          "body": "n = length(x)\nH = zeros(n, n)\nf0 = f(x)\nxx = Vector{Float64}(x)\nfor i in 1:n\n    e = zeros(n)\n    e[i] = h\n    H[i, i] = (f(xx .+ e) - 2 * f0 + f(xx .- e)) / h\n    for j in 1:i-1\n        d = zeros(n)\n        d[j] = h\n        v = (f(xx .+ e .+ d) - f(xx .+ e .- d) - f(xx .- e .+ d) + f(xx .- e .- d)) / (4 * h)\n        H[i, j] = v\n        H[j, i] = v\n    end\nend\nreturn H\n",
+          "description": "the second differences divided by h and 4h instead of h^2 and 4h^2: the pattern of the stencil is right, the scale is off by 1/h",
+          "expect_start": "fd_hessian",
+          "golden": "== tutor explain: ident, stage 2 ==\n\nStart here: hole `fd_hessian` at src/IdentKit.jl:233\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: finite-differences.\n\nTests: 7/8 testsets pass\n  FAIL IdentKit/finite-difference hessian  [2 failed, 0 errored; depends on: fd_hessian]\n       test/runtests.jl:121 FAIL isapprox(H, A; atol = 1.0e-6) && isequal(H, permutedims(H))\n       test/runtests.jl:126 FAIL isapprox(H[1, 1], 4.0; atol = 1.0e-5) && isapprox(H[1, 2], 1.0; atol = 1.0e-6)\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. fd_hessian         1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:233\n  2. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66\n  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82\n  4. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100\n  5. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125\n  6. nelder_mead        0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:158\n  7. profile            0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:268\n  8. profile_interval   0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:310\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "fd_hessian",
+          "misconception": "difference-quotient-scaling",
+          "name": "fd_hessian-step-not-squared",
+          "stage": 2
+        },
+        {
+          "body": "map(grid) do a\n    x = Vector{Float64}(xhat)\n    x[i] = a\n    f(x)\nend\n",
+          "description": "the likelihood evaluated along coordinate i with the others held at the estimate: a slice, which rises faster than the profile wherever the parameters are correlated",
+          "expect_start": "profile",
+          "golden": "== tutor explain: ident, stage 2 ==\n\nStart here: hole `profile` at src/IdentKit.jl:268\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: profile-likelihood.\n\nTests: 7/8 testsets pass\n  FAIL IdentKit/profile  [1 failed, 0 errored; depends on: nelder_mead, profile]\n       test/runtests.jl:136 FAIL all(isapprox.(v, (0.1 .* grid .^ 2) ./ 1.1; atol = 1.0e-8))\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. profile            1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:268\n  2. nelder_mead        0.71  implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:158\n  3. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66\n  4. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82\n  5. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100\n  6. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125\n  7. fd_hessian         0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:233\n  8. profile_interval   0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:291\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "profile",
+          "misconception": "profile-versus-slice",
+          "name": "profile-is-a-slice",
+          "stage": 2
+        },
+        {
+          "body": "k0 = argmin(vals)\nt = sqrt(CHI2_95)\nr(k) = sqrt(max(vals[k] - fmin, 0.0))\nlo, hi = -Inf, Inf\nfor k in k0:-1:2\n    if vals[k-1] - fmin > CHI2_95\n        lo = grid[k] + (t - r(k)) / (r(k - 1) - r(k)) * (grid[k-1] - grid[k])\n        break\n    end\nend\nfor k in k0:length(grid)-1\n    if vals[k+1] - fmin > CHI2_95\n        hi = grid[k] + (t - r(k)) / (r(k + 1) - r(k)) * (grid[k+1] - grid[k])\n        break\n    end\nend\nreturn lo, hi\n",
+          "description": "the full chi-square quantile used as the drop in negative log-likelihood: the quantile is for the deviance, twice that drop, so the interval is sqrt(2) times too wide",
+          "expect_start": "profile_interval",
+          "golden": "== tutor explain: ident, stage 2 ==\n\nStart here: hole `profile_interval` at src/IdentKit.jl:310\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: profile-likelihood.\n\nTests: 7/8 testsets pass\n  FAIL IdentKit/profile interval  [3 failed, 0 errored; depends on: profile_interval]\n       test/runtests.jl:149 FAIL isapprox(lo, -(sqrt(CHI2_95)); atol = 1.0e-14) && isapprox(hi, sqrt(CHI2_95); atol = 1.0e-14)\n       test/runtests.jl:152 FAIL isapprox(lo, 0.5 - sqrt(CHI2_95 / 4); atol = 1.0e-14) && isapprox(hi, 0.5 + sqrt(CHI2_95 / 4); atol = 1.0e-14)\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. profile_interval   1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:310\n  2. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66\n  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82\n  4. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100\n  5. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125\n  6. nelder_mead        0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:158\n  7. fd_hessian         0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:233\n  8. profile            0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:268\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations expected_cases(8 days, m = 8): 1  (reference 1)\n  allocations poisson_nll(8 days): 0  (reference 0)\n  allocations rk4_step(sir): 0  (reference 0)\n  allocations sir: 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "profile_interval",
+          "misconception": "deviance-versus-log-likelihood",
+          "name": "profile_interval-chi2-not-halved",
+          "stage": 2
+        }
+      ],
+      "holes": [
+        {
+          "file": "src/IdentKit.jl",
+          "id": "sir",
+          "kc": "compartment-model",
+          "spec": "    sir(u, beta, gamma) -> NTuple{2,Float64}\n\nThe SIR right-hand side for `u = (S, I)`: `(-beta S I, beta S I - gamma I)`.\nR = 1 - S - I is not needed and not carried.",
+          "stage": 1,
+          "summary": "sir(u, beta, gamma): the SIR right-hand side for (S, I)",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "rk4_step",
+          "kc": "runge-kutta-stages",
+          "spec": "    rk4_step(f, u, h) -> NTuple{2,Float64}\n\nOne step of the classical fourth-order Runge-Kutta method for `u' = f(u)`\nwith step `h`, where `u` and `f(u)` are 2-tuples:\n\n    k1 = f(u), k2 = f(u + h/2 k1), k3 = f(u + h/2 k2), k4 = f(u + h k3)\n    u + h/6 (k1 + 2 k2 + 2 k3 + k4)\n\n`f` may be any callable.",
+          "stage": 1,
+          "summary": "rk4_step(f, u, h): one classical Runge-Kutta step",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "expected_cases",
+          "kc": "observation-model",
+          "spec": "    expected_cases(theta, ndays; m = 8) -> Vector{Float64}\n\nThe expected reported cases on days 1 to `ndays` for parameters\n`theta = (log beta, log gamma, logit rho)`: starting from\n`(S, I) = (1 - I0, I0)` on day 0, take `m` RK4 steps of size `1/m` per day,\nand on day d report `rho * POP * (S(d-1) - S(d))`, where S(d) is S after\nday d's steps.",
+          "stage": 1,
+          "summary": "expected_cases(theta, ndays; m): reported new infections per day",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "poisson_nll",
+          "kc": "likelihood",
+          "spec": "    poisson_nll(y, mu) -> Float64\n\nThe negative log-likelihood of counts `y` under independent Poisson\ndistributions with means `mu`, without the constant `log(y[k]!)` terms:\nthe sum over k of `mu[k] - y[k] * log(mu[k])`, added in index order.\n`Inf` if any mean is not finite or not positive (no Poisson mean is), so a\nminimizer is never handed a NaN.",
+          "stage": 1,
+          "summary": "poisson_nll(y, mu): the Poisson negative log-likelihood, Inf for impossible means",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "nelder_mead",
+          "kc": "derivative-free-search",
+          "spec": "    nelder_mead(f, x0; step = 0.1, iters = 2000, tol = 1e-10) -> (x, fx, its)\n\nMinimize `f` over vectors of length n from `x0` (not modified) by the\nNelder-Mead simplex method:\n\n* The start simplex is `x0` and `x0 + step e_i` for i = 1..n.\n* Each iteration first sorts the n + 1 points by `f`, keeping the order of\n  equal values (a stable sort). If `f(worst) - f(best) <= tol (|f(best)| +\n  tol)` it stops. Otherwise, with c the mean of the n best points and xw\n  the worst point:\n  - reflect: `xr = c + (c - xw)`;\n  - if `f(xr) < f(best)`, expand: `xe = c + 2 (c - xw)`, and replace xw by\n    xe if `f(xe) < f(xr)`, else by xr;\n  - else if `f(xr) <` the second-worst value, replace xw by xr;\n  - else contract: `xc = c + (xr - c) / 2` if `f(xr) < f(xw)` (outside),\n    else `xc = c + (xw - c) / 2` (inside); replace xw by xc if `f(xc) <\n    min(f(xr), f(xw))`; otherwise shrink every point but the best halfway\n    to the best.\n* `its` counts the iterations that changed the simplex (at most `iters`).\n\nReturns the best point, its value and `its`.",
+          "stage": 2,
+          "summary": "nelder_mead(f, x0; step, iters, tol): the Nelder-Mead simplex method",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "fd_hessian",
+          "kc": "finite-differences",
+          "spec": "    fd_hessian(f, x; h = 1e-3) -> Matrix{Float64}\n\nThe Hessian of `f` at `x` by central differences with step `h`, symmetric\nby construction:\n\n    H[i, i] = (f(x + h e_i) - 2 f(x) + f(x - h e_i)) / h^2\n    H[i, j] = (f(x + h e_i + h e_j) - f(x + h e_i - h e_j)\n               - f(x - h e_i + h e_j) + f(x - h e_i - h e_j)) / (4 h^2)\n\n`x` is not modified.",
+          "stage": 2,
+          "summary": "fd_hessian(f, x; h): the Hessian by central differences",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "profile",
+          "kc": "profile-likelihood",
+          "spec": "    profile(f, xhat, i, grid) -> Vector{Float64}\n\nThe profile of `f` along coordinate `i`: for each value `grid[k]` (sorted\nascending), the minimum of `f` over the other coordinates with coordinate\n`i` held at `grid[k]`, found by `minimize`.\n\nStart at the grid point k0 nearest `xhat[i]` (the first, if two are\nequally near), with the other coordinates from `xhat`. Then walk outward,\nk0+1 to the end and then k0-1 down to 1. At each later point minimize\ntwice, once from the other coordinates' optimum at the previous point on\nthe walk (a warm start, which follows a curved valley) and once from\n`xhat`'s, and keep the lower value (the warm one if equal); the walk goes\non from the kept optimum.",
+          "stage": 2,
+          "summary": "profile(f, xhat, i, grid): the minimum over the other coordinates at each grid value",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/IdentKit.jl",
+          "id": "profile_interval",
+          "kc": "profile-likelihood",
+          "spec": "    profile_interval(grid, vals, fmin; threshold = CHI2_95 / 2) -> (lo, hi)\n\nThe interval of grid values where the profile is within `threshold` of\n`fmin`. From the grid point with the smallest profile value (the first, if\ntied), walk left until the first point whose `vals - fmin` exceeds\n`threshold`. Interpolate on the signed-root scale: with\n`r(k) = sqrt(max(vals[k] - fmin, 0))`, `lo` is where the straight line\nthrough (grid[k], r(k)) and its right neighbour's point reaches\n`sqrt(threshold)`. (A profile that is quadratic near its minimum has a root\nthat is linear there, so the line is accurate even on a coarse grid; the\nvalues themselves would be badly interpolated.) Likewise to the right for\n`hi`. A side that never exceeds `threshold` inside the grid gives `-Inf`\n(left) or `Inf` (right): the data do not bound the parameter on that side.",
+          "stage": 2,
+          "summary": "profile_interval(grid, vals, fmin; threshold): where the profile crosses the threshold, by signed-root interpolation",
+          "trivial_bodies": 3
+        }
+      ],
+      "mutants": {
+        "expected_cases": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "fd_hessian": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "nelder_mead": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "poisson_nll": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "profile": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "profile_interval": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "rk4_step": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "sir": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ]
+      },
+      "name": "ident",
+      "package": "IdentKit",
+      "problems": [],
+      "stages": [
+        1,
+        2
+      ],
+      "testsets": [
+        "IdentKit/expected cases",
+        "IdentKit/finite-difference hessian",
+        "IdentKit/nelder-mead",
+        "IdentKit/poisson likelihood",
+        "IdentKit/profile",
+        "IdentKit/profile interval",
+        "IdentKit/rk4 order",
+        "IdentKit/sir right-hand side"
+      ]
+    },
+    {
+      "baseline": {
+        "allocations": {
           "dp54_step!(kepler, h = 0.01)": 0,
           "error_norm(4 components)": 0,
           "solve_adaptive(kepler, one period, tol 1e-8)": 18,
@@ -2633,6 +2994,744 @@
         "rhs: Robertson's equations conserve mass",
         "ros2_step: L-stable, order 2, exact for constant f",
         "solve_pivot: Gaussian elimination with partial pivoting"
+      ]
+    },
+    {
+      "baseline": {
+        "allocations": {
+          "central_diff(50 x 3)": 1,
+          "library(50 x 3, degree 2)": 19,
+          "lorenz": 0,
+          "rk4_step(lorenz)": 0
+        },
+        "inferred": {
+          "central_diff": "Matrix{Float64}",
+          "library": "Matrix{Float64}",
+          "lorenz": "Tuple{Float64, Float64, Float64}",
+          "qr_lstsq": "Vector{Float64}",
+          "rk4_step": "Tuple{Float64, Float64, Float64}",
+          "sg_diff": "Matrix{Float64}",
+          "stlsq": "Matrix{Float64}",
+          "support_metrics": "@NamedTuple{tp::Int64, fp::Int64, fn::Int64}"
+        },
+        "jet": {
+          "status": "not used by this project's measurements"
+        }
+      },
+      "deps": {
+        "central_diff": [
+          "central_diff",
+          "sg_diff"
+        ],
+        "library": [
+          "library",
+          "stlsq"
+        ],
+        "lorenz": [
+          "library",
+          "lorenz",
+          "rk4_step",
+          "stlsq"
+        ],
+        "qr_lstsq": [
+          "qr_lstsq",
+          "stlsq"
+        ],
+        "rk4_step": [
+          "rk4_step",
+          "stlsq"
+        ],
+        "sg_diff": [
+          "sg_diff"
+        ],
+        "stlsq": [
+          "stlsq"
+        ],
+        "support_metrics": [
+          "support_metrics"
+        ]
+      },
+      "fixtures": [
+        {
+          "body": "x, y, z = u[1], u[2], u[3]\nsigma, rho, beta = p[1], p[2], p[3]\nreturn (sigma * (y - x), y * (rho - z) - y, x * y - beta * z)\n",
+          "description": "x (rho - z) - y typed as y (rho - z) - y: still a smooth chaotic-looking system, and the fixed points move, so nothing crashes",
+          "expect_start": "lorenz",
+          "golden": "== tutor explain: sindy, stage 1 ==\n\nStart here: hole `lorenz` at src/SindyKit.jl:102\n  why: 3 of the 3 failing testsets depend on it (Ochiai 0.87); 1 of its dependent testsets pass.\n  Read its docstring: it is the specification. Knowledge component: vector-field.\n\nTests: 5/8 testsets pass\n  FAIL lorenz  [1 failed, 0 errored; depends on: lorenz]\n       test/runtests.jl:14 FAIL isapprox(d[1], 10.0; rtol = 4 * EPS) && (isapprox(d[2], 23.0; rtol = 4 * EPS) && isapprox(d[3], -6.0; rtol = 4 * EPS))\n  FAIL library  [3 failed, 0 errored; depends on: library, lorenz]\n       test/runtests.jl:71 FAIL all(abs.(D[i, :] .- collect(d)) .< 1.0e-12)\n       test/runtests.jl:71 FAIL all(abs.(D[i, :] .- collect(d)) .< 1.0e-12)\n  FAIL stlsq  [2 failed, 0 errored; depends on: library, lorenz, rk4_step]\n       test/runtests.jl:154 FAIL all((iszero(Xi[i]) == iszero(T[i]) for i = eachindex(T)))\n       test/runtests.jl:155 FAIL maximum(abs.(Xi .- T)) < 1.0e-9  evaluated: 28.0 < 1.0e-9\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. lorenz             0.87  implemented  failing-deps=3 passing-deps=1  src/SindyKit.jl:102\n  2. library            0.82  implemented  failing-deps=2 passing-deps=0  src/SindyKit.jl:158\n  3. rk4_step           0.41  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119\n  4. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "lorenz",
+          "misconception": "transcribed-equation",
+          "name": "lorenz-rho-times-y",
+          "stage": 1
+        },
+        {
+          "body": "k1 = f(u)\nk2 = f(map((a, k) -> a + h / 2 * k, u, k1))\nk3 = f(map((a, k) -> a + h / 2 * k, u, k1))\nk4 = f(map((a, k) -> a + h * k, u, k1))\nreturn map((a, b, c, d, e) -> a + h / 6 * (b + 2 * c + 2 * d + e), u, k1, k2, k3, k4)\n",
+          "description": "every stage evaluated from k1 (u + h/2 k1 twice, then u + h k1): consistent, but only second order",
+          "expect_start": "rk4_step",
+          "golden": "== tutor explain: sindy, stage 1 ==\n\nStart here: hole `rk4_step` at src/SindyKit.jl:119\n  why: 1 of the 1 failing testsets depend on it (Ochiai 0.71); 1 of its dependent testsets pass.\n  Read its docstring: it is the specification. Knowledge component: runge-kutta-stages.\n\nTests: 7/8 testsets pass\n  FAIL rk4_step  [3 failed, 0 errored; depends on: lorenz, rk4_step]\n       test/runtests.jl:32 FAIL isapprox(s[1], r; rtol = 8 * EPS) && (isapprox(s[2], 2r; rtol = 8 * EPS) && isapprox(s[3], 3r; rtol = 8 * EPS))\n       test/runtests.jl:47 FAIL 3.8 < log2(err(k) / err(2k)) < 4.2  evaluated: 3.8 < 2.0162981 < 4.2\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. rk4_step           0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119\n  2. lorenz             0.5   implemented  failing-deps=1 passing-deps=3  src/SindyKit.jl:102\n  3. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158\n  4. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "rk4_step",
+          "misconception": "runge-kutta-stage-points",
+          "name": "rk4_step-stages-from-u",
+          "stage": 1
+        },
+        {
+          "body": "n = size(X, 1)\ncols = [ones(n)]\nfor k in 1:3\n    push!(cols, X[:, k])\nend\nfor d in 2:degree, k in 1:3\n    push!(cols, X[:, k] .^ d)\nend\nreturn reduce(hcat, cols)\n",
+          "description": "degree 2 built as the squares x^2, y^2, z^2 alone, without the cross terms x y, x z, y z that the Lorenz system needs",
+          "expect_start": "library",
+          "golden": "== tutor explain: sindy, stage 1 ==\n\nStart here: hole `library` at src/SindyKit.jl:158\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: feature-library.\n\nTests: 6/8 testsets pass\n  FAIL library  [5 failed, 2 errored; depends on: library, lorenz]\n       test/runtests.jl:57 FAIL size(T) == (2, 10)  evaluated: (2, 7) == (2, 10)\n       test/runtests.jl:58 ERROR DimensionMismatch(\"dimensions must match: a has dims (Base.OneTo(7),), b has dims (Base.OneTo(10),), mismatch at 1\")\n  FAIL stlsq  [1 failed, 1 errored; depends on: library, lorenz, rk4_step]\n       test/runtests.jl:154 FAIL all((iszero(Xi[i]) == iszero(T[i]) for i = eachindex(T)))\n       test/runtests.jl:155 ERROR DimensionMismatch(\"arrays could not be broadcast to a common size; got a dimension with lengths 7 and 10\")\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. library            1.0   implemented  failing-deps=2 passing-deps=0  src/SindyKit.jl:158\n  2. lorenz             0.71  implemented  failing-deps=2 passing-deps=2  src/SindyKit.jl:102\n  3. rk4_step           0.5   implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119\n  4. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:182\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 13  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "library",
+          "misconception": "library-cross-terms",
+          "name": "library-squares-only",
+          "stage": 1
+        },
+        {
+          "body": "n, q = size(X)\nD = Matrix{Float64}(undef, n, q)\nfor j in 1:q\n    D[1, j] = (X[2, j] - X[1, j]) / dt\n    for i in 2:n-1\n        D[i, j] = (X[i+1, j] - X[i-1, j]) / (2 * dt)\n    end\n    D[n, j] = (X[n, j] - X[n-1, j]) / dt\nend\nreturn D\n",
+          "description": "central differences inside, first-order one-sided differences at the two ends: right almost everywhere, first order where it matters least visibly",
+          "expect_start": "central_diff",
+          "golden": "== tutor explain: sindy, stage 1 ==\n\nStart here: hole `central_diff` at src/SindyKit.jl:186\n  why: 1 of the 1 failing testsets depend on it (Ochiai 0.71); 1 of its dependent testsets pass.\n  Read its docstring: it is the specification. Knowledge component: finite-differences.\n\nTests: 7/8 testsets pass\n  FAIL central_diff  [2 failed, 0 errored; depends on: central_diff]\n       test/runtests.jl:82 FAIL all(abs.(D[:, 1] .- 2 .* t) .< 1.0e-9) && (all(abs.(D[:, 2] .- 3) .< 1.0e-9) && all(abs.(D[:, 3] .+ t) .< 1.0e-9))\n       test/runtests.jl:86 FAIL 3.6 < e(0.02) / e(0.01) < 4.4  evaluated: 3.6 < 1.9956602 < 4.4\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. central_diff       0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:186\n  2. lorenz             0.0   implemented  failing-deps=0 passing-deps=4  src/SindyKit.jl:102\n  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:119\n  4. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "central_diff",
+          "misconception": "difference-order-at-boundary",
+          "name": "central_diff-one-sided-ends",
+          "stage": 1
+        },
+        {
+          "body": "n, q = size(X)\nD = Matrix{Float64}(undef, n - 2w, q)\nfor j in 1:q, i in w+1:n-w\n    s = 0.0\n    for k in -w:w\n        s += k * X[i+k, j]\n    end\n    D[i-w, j] = s / (dt * (2w + 1))\nend\nreturn D\n",
+          "description": "the window's weighted sum divided by dt (2w + 1) instead of dt sum k^2: the right shape, the wrong size, so every derivative is off by the same factor",
+          "expect_start": "sg_diff",
+          "golden": "== tutor explain: sindy, stage 2 ==\n\nStart here: hole `sg_diff` at src/SindyKit.jl:215\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: noise-smoothing.\n\nTests: 7/8 testsets pass\n  FAIL sg_diff  [17 failed, 0 errored; depends on: central_diff, sg_diff]\n       test/runtests.jl:98 FAIL all(abs.(D[:, 1] .- 2 .* tt) .< 1.0e-10) && all(abs.(D[:, 2] .+ 2) .< 1.0e-10)\n       test/runtests.jl:99 FAIL all(abs.(D[:, 3] .- (2 .* tt .- 1)) .< 1.0e-10)\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. sg_diff            1.0   implemented  failing-deps=1 passing-deps=0  src/SindyKit.jl:215\n  2. central_diff       0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:186\n  3. lorenz             0.0   implemented  failing-deps=0 passing-deps=4  src/SindyKit.jl:102\n  4. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:119\n  5. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158\n  6. qr_lstsq           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:244\n  7. stlsq              0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:316\n  8. support_metrics    0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:352\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "sg_diff",
+          "misconception": "smoothing-normalisation",
+          "name": "sg_diff-unnormalised-window",
+          "stage": 2
+        },
+        {
+          "body": "m, n = size(A)\nm >= n || throw(ArgumentError(\"qr_lstsq needs at least as many rows as columns\"))\nR = Matrix{Float64}(A)\ny = Vector{Float64}(b)\nv = Vector{Float64}(undef, m)\nfor k in 1:n\n    s = 0.0\n    for i in k:m\n        s += R[i, k]^2\n    end\n    nrm = sqrt(s)\n    alpha = R[k, k] > 0 ? -nrm : nrm\n    for i in k:m\n        v[i] = R[i, k]\n    end\n    v[k] -= alpha\n    vv = 0.0\n    for i in k:m\n        vv += v[i]^2\n    end\n    for j in k:n\n        d = 0.0\n        for i in k:m\n            d += v[i] * R[i, j]\n        end\n        f = 2 * d / vv\n        for i in k:m\n            R[i, j] -= f * v[i]\n        end\n    end\nend\nx = Vector{Float64}(undef, n)\nfor i in n:-1:1\n    s = y[i]\n    for j in i+1:n\n        s -= R[i, j] * x[j]\n    end\n    x[i] = s / R[i, i]\nend\nreturn x\n",
+          "description": "A is reduced to R by the reflections, but b is not reflected with it: back substitution then solves R x = b[1:n], a different system",
+          "expect_start": "qr_lstsq",
+          "golden": "== tutor explain: sindy, stage 2 ==\n\nStart here: hole `qr_lstsq` at src/SindyKit.jl:249\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: least-squares.\n\nTests: 6/8 testsets pass\n  FAIL qr_lstsq  [4 failed, 0 errored; depends on: qr_lstsq]\n       test/runtests.jl:126 FAIL all(abs.(qr_lstsq(A, b) .- x) .< 1.0e-12)\n       test/runtests.jl:132 FAIL all(abs.(A' * r) .< 1.0e-12)\n  FAIL stlsq  [3 failed, 0 errored; depends on: library, lorenz, qr_lstsq, rk4_step, stlsq]\n       test/runtests.jl:154 FAIL all((iszero(Xi[i]) == iszero(T[i]) for i = eachindex(T)))\n       test/runtests.jl:155 FAIL maximum(abs.(Xi .- T)) < 1.0e-9  evaluated: 28.0 < 1.0e-9\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. qr_lstsq           1.0   implemented  failing-deps=2 passing-deps=0  src/SindyKit.jl:249\n  2. stlsq              0.71  implemented  failing-deps=1 passing-deps=0  src/SindyKit.jl:304\n  3. rk4_step           0.5   implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119\n  4. library            0.5   implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:158\n  5. lorenz             0.35  implemented  failing-deps=1 passing-deps=3  src/SindyKit.jl:102\n  6. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186\n  7. sg_diff            0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:215\n  8. support_metrics    0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:340\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "qr_lstsq",
+          "misconception": "transform-both-sides",
+          "name": "qr_lstsq-reflector-not-applied-to-b",
+          "stage": 2
+        },
+        {
+          "body": "p, q = size(Theta, 2), size(dX, 2)\nXi = zeros(p, q)\nfor j in 1:q\n    xi = qr_lstsq(Theta, dX[:, j])\n    for k in 1:p\n        Xi[k, j] = abs(xi[k]) >= lambda ? xi[k] : 0.0\n    end\nend\nreturn Xi\n",
+          "description": "small coefficients are zeroed but the survivors keep the values they had in the full fit, so the signal the dropped terms had absorbed is never given back",
+          "expect_start": "stlsq",
+          "golden": "== tutor explain: sindy, stage 2 ==\n\nStart here: hole `stlsq` at src/SindyKit.jl:321\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: sparse-regression.\n\nTests: 7/8 testsets pass\n  FAIL stlsq  [1 failed, 0 errored; depends on: library, lorenz, qr_lstsq, rk4_step, stlsq]\n       test/runtests.jl:161 FAIL iszero(Xi2[2, 1]) && isapprox(Xi2[1, 1], (2 + 2.3) / 2; rtol = 4 * EPS)\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. stlsq              1.0   implemented  failing-deps=1 passing-deps=0  src/SindyKit.jl:321\n  2. rk4_step           0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119\n  3. library            0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:158\n  4. qr_lstsq           0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:249\n  5. lorenz             0.5   implemented  failing-deps=1 passing-deps=3  src/SindyKit.jl:102\n  6. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186\n  7. sg_diff            0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:215\n  8. support_metrics    0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:342\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "stlsq",
+          "misconception": "threshold-without-refit",
+          "name": "stlsq-no-refit",
+          "stage": 2
+        },
+        {
+          "body": "size(Xi) == size(Xi_true) || throw(DimensionMismatch(\"Xi and Xi_true differ in size\"))\ntp, fp, fn = 0, 0, 0\nfor i in eachindex(Xi, Xi_true)\n    a, t = !iszero(Xi[i]), !iszero(Xi_true[i])\n    tp += a & t\n    fp += a & !isequal(Xi[i], Xi_true[i])\n    fn += !a & t\nend\nreturn (tp = tp, fp = fp, fn = fn)\n",
+          "description": "a false discovery counted as any coefficient that differs from the truth, so a real term found with a slightly wrong value is counted as both a hit and a false discovery",
+          "expect_start": "support_metrics",
+          "golden": "== tutor explain: sindy, stage 2 ==\n\nStart here: hole `support_metrics` at src/SindyKit.jl:357\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: false-discovery.\n\nTests: 7/8 testsets pass\n  FAIL support_metrics  [1 failed, 0 errored; depends on: support_metrics]\n       test/runtests.jl:171 FAIL support_metrics([-3.0 0.0; 0.0 1.0e-12; 7.0 0.0], T) == (tp = 2, fp = 1, fn = 0)  evaluated: (tp = 2, fp = 3, fn = 0) == (tp = 2, fp = 1, fn = 0)\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. support_metrics    1.0   implemented  failing-deps=1 passing-deps=0  src/SindyKit.jl:357\n  2. lorenz             0.0   implemented  failing-deps=0 passing-deps=4  src/SindyKit.jl:102\n  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:119\n  4. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158\n  5. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186\n  6. sg_diff            0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:215\n  7. qr_lstsq           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:249\n  8. stlsq              0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:321\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations central_diff(50 x 3): 1  (reference 1)\n  allocations library(50 x 3, degree 2): 19  (reference 19)\n  allocations lorenz: 0  (reference 0)\n  allocations rk4_step(lorenz): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "support_metrics",
+          "misconception": "false-discovery-denominator",
+          "name": "support_metrics-fp-over-truth",
+          "stage": 2
+        }
+      ],
+      "holes": [
+        {
+          "file": "src/SindyKit.jl",
+          "id": "lorenz",
+          "kc": "vector-field",
+          "spec": "    lorenz(u, p) -> NTuple{3,Float64}\n\nThe Lorenz right-hand side for `u = (x, y, z)` and `p = (sigma, rho, beta)`:\n\n    x' = sigma (y - x)\n    y' = x (rho - z) - y\n    z' = x y - beta z",
+          "stage": 1,
+          "summary": "lorenz(u, p): the Lorenz right-hand side",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "rk4_step",
+          "kc": "runge-kutta-stages",
+          "spec": "    rk4_step(f, u, h) -> NTuple\n\nOne step of the classical fourth-order Runge-Kutta method for `u' = f(u)`\nwith step `h`, where `u` and `f(u)` are tuples of the same length:\n\n    k1 = f(u), k2 = f(u + h/2 k1), k3 = f(u + h/2 k2), k4 = f(u + h k3)\n    u + h/6 (k1 + 2 k2 + 2 k3 + k4)\n\n`f` may be any callable.",
+          "stage": 1,
+          "summary": "rk4_step(f, u, h): one classical Runge-Kutta step on tuples",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "library",
+          "kc": "feature-library",
+          "spec": "    library(X; degree = 2) -> Matrix{Float64}\n\nThe candidate-term matrix Theta(X): one row per row (sample) of `X`, one\ncolumn per entry of `monomials(degree)` in that order, holding the product\nof the listed state columns at that sample (the constant term is a column\nof ones). For degree 2 that is `n x 10`; for degree 3, `n x 20`.",
+          "stage": 1,
+          "summary": "library(X; degree): the candidate-term matrix Theta(X)",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "central_diff",
+          "kc": "finite-differences",
+          "spec": "    central_diff(X, dt) -> Matrix{Float64}\n\nThe time derivative of each column of `X`, sampled every `dt`, by\nsecond-order finite differences, the same size as `X`:\n\n    interior rows:  (X[i+1] - X[i-1]) / (2 dt)\n    first row:      (-3 X[1] + 4 X[2] - X[3]) / (2 dt)\n    last row:       (3 X[n] - 4 X[n-1] + X[n-2]) / (2 dt)\n\nEvery row's error is O(dt^2). `X` needs at least 3 rows.",
+          "stage": 1,
+          "summary": "central_diff(X, dt): second-order derivative of each column",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "sg_diff",
+          "kc": "noise-smoothing",
+          "spec": "    sg_diff(X, dt; w = 5) -> Matrix{Float64}\n\nThe Savitzky-Golay derivative: at each sample with `w` samples on both\nsides, the slope at the centre of the least-squares quadratic through the\n`2w + 1` samples of the window,\n\n    D[i] = sum(k * X[i+k] for k in -w:w) / (dt * sum(k^2 for k in -w:w))\n\n(the quadratic's curvature term is even in k, so it drops out of the\nslope). Only rows `w+1 : n-w` have a full window, so the result has\n`n - 2w` rows: row `r` is the derivative at sample `r + w`. Averaging over\nthe window cuts the noise in the derivative by about `w^(3/2)` against a\ncentral difference, at the price of an O((w dt)^2) bias.",
+          "stage": 2,
+          "summary": "sg_diff(X, dt; w): the Savitzky-Golay smoothing derivative",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "qr_lstsq",
+          "kc": "least-squares",
+          "spec": "    qr_lstsq(A, b) -> Vector{Float64}\n\nThe `x` minimising `||A x - b||` for a tall `A` (m >= n) of full column\nrank, by Householder QR: for each column k, reflect rows k:m so that the\ncolumn's entries below the diagonal become zero (choosing the reflection's\nsign to avoid cancellation), applying the same reflection to `b`; then\nsolve the upper-triangular system R x = (Q'b)[1:n] by back substitution.\nThrows an `ArgumentError` if m < n, or if a column is dependent on the\nearlier ones: its pivot (the norm of what is left of it in rows k:m) is\nat most `1e-12` times its own original norm. Neither `A` nor `b` is\nmodified.\n\nUnlike the normal equations `A'A x = A'b`, this does not square the\ncondition number of `A`.",
+          "stage": 2,
+          "summary": "qr_lstsq(A, b): least squares by Householder QR",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "stlsq",
+          "kc": "sparse-regression",
+          "spec": "    stlsq(Theta, dX, lambda; iters = 10) -> Matrix{Float64}\n\nSequential thresholded least squares, one equation (column of `dX`) at a\ntime. Start with every term active and fit the active columns of `Theta`\nto the column of `dX` by `qr_lstsq`. Then repeat up to `iters` times:\ndrop every active term whose coefficient has `|xi| < lambda`; if nothing\nwas dropped, stop; if nothing is left, stop with all zeros; otherwise refit\non the active columns alone. The result `Xi` has one row per column of\n`Theta` and one column per column of `dX`, zero for every dropped term and\nthe last fit's value for every active one.",
+          "stage": 2,
+          "summary": "stlsq(Theta, dX, lambda; iters): sequential thresholded least squares",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/SindyKit.jl",
+          "id": "support_metrics",
+          "kc": "false-discovery",
+          "spec": "    support_metrics(Xi, Xi_true) -> (tp, fp, fn)\n\nCompare which coefficients are nonzero. `tp`: nonzero in both (a real term\nfound); `fp`: nonzero in `Xi` but zero in `Xi_true` (a false discovery);\n`fn`: zero in `Xi` but nonzero in `Xi_true` (a real term missed). The\ncoefficients' values do not matter, only whether they are exactly zero.\nThe two matrices must have the same size.",
+          "stage": 2,
+          "summary": "support_metrics(Xi, Xi_true): true and false discoveries, missed terms",
+          "trivial_bodies": 3
+        }
+      ],
+      "mutants": {
+        "central_diff": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "library": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "lorenz": [
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 3
+          }
+        ],
+        "qr_lstsq": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "rk4_step": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "sg_diff": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "stlsq": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "support_metrics": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ]
+      },
+      "name": "sindy",
+      "package": "SindyKit",
+      "problems": [],
+      "stages": [
+        1,
+        2
+      ],
+      "testsets": [
+        "central_diff",
+        "library",
+        "lorenz",
+        "qr_lstsq",
+        "rk4_step",
+        "sg_diff",
+        "stlsq",
+        "support_metrics"
+      ]
+    },
+    {
+      "baseline": {
+        "allocations": {
+          "adam(quadratic, 10 steps)": 14,
+          "loss_and_gradient(UDE, 5 observations, every 5)": 2,
+          "network(57 weights)": 0,
+          "network_pullback!(57 weights)": 0,
+          "rhs(UDE)": 0,
+          "rhs_pullback!(UDE)": 0,
+          "rk4_step(UDE)": 0
+        },
+        "inferred": {
+          "loss_and_gradient": "Tuple{Float64, Vector{Float64}}",
+          "network": "Tuple{Float64, Float64}",
+          "network_pullback": "Tuple{Float64, Float64}",
+          "rhs": "Tuple{Float64, Float64}",
+          "rhs_pullback": "Tuple{Float64, Float64}",
+          "rk4_step": "Tuple{Float64, Float64}"
+        },
+        "jet": {
+          "status": "not used by this project's measurements"
+        }
+      },
+      "deps": {
+        "adam": [
+          "adam: the first step in closed form"
+        ],
+        "bfgs": [
+          "bfgs: Rosenbrock and a quadratic"
+        ],
+        "loss_and_gradient": [
+          "loss_and_gradient: zero on its own trajectory, exact gradient"
+        ],
+        "network": [
+          "loss_and_gradient: zero on its own trajectory, exact gradient",
+          "network: the documented weight layout",
+          "network_pullback!: central differences, and it adds",
+          "rhs: known terms plus the network, by model",
+          "rhs_pullback!: both models against central differences"
+        ],
+        "network_pullback": [
+          "loss_and_gradient: zero on its own trajectory, exact gradient",
+          "network_pullback!: central differences, and it adds",
+          "rhs_pullback!: both models against central differences"
+        ],
+        "rhs": [
+          "loss_and_gradient: zero on its own trajectory, exact gradient",
+          "rhs: known terms plus the network, by model",
+          "rhs_pullback!: both models against central differences"
+        ],
+        "rhs_pullback": [
+          "loss_and_gradient: zero on its own trajectory, exact gradient",
+          "rhs_pullback!: both models against central differences"
+        ],
+        "rk4_step": [
+          "loss_and_gradient: zero on its own trajectory, exact gradient",
+          "rk4_step: fourth order, and the Lotka-Volterra invariant"
+        ]
+      },
+      "fixtures": [
+        {
+          "body": "x, y = u[1], u[2]\nh1 = ntuple(i -> rbf(w[i] * x + w[5+i] * y + w[40+i]), 5)\nh2 = ntuple(5) do i\n    z = w[10+i]\n    for j in 1:5\n        z += w[15+i+5*(j-1)] * h1[j]\n    end\n    rbf(z)\nend\no1, o2 = w[56], w[57]\nfor j in 1:5\n    o1 += w[46+2*(j-1)] * h2[j]\n    o2 += w[47+2*(j-1)] * h2[j]\nend\nreturn (o1, o2)\n",
+          "description": "b1 read from w[41:45] and b2 from w[11:15]: the network still runs and still learns, but its weights do not mean what the layout says",
+          "expect_start": "network",
+          "golden": "== tutor explain: ude, stage 1 ==\n\nStart here: hole `network` at src/UdeKit.jl:101\n  why: 4 of the 4 failing testsets depend on it (Ochiai 0.89); 1 of its dependent testsets pass.\n  Read its docstring: it is the specification. Knowledge component: network-layout.\n\nTests: 4/8 testsets pass\n  FAIL network: the documented weight layout  [5 failed, 0 errored; depends on: network]\n       test/runtests.jl:65 FAIL isapprox(collect(network(w, u)), out; atol = 1.0e-13)  evaluated: isapprox([-0.48837974, -0.94893846], [0.26465091, -0.50387143]; atol = 1.0e-13)\n       test/runtests.jl:65 FAIL isapprox(collect(network(w, u)), out; atol = 1.0e-13)  evaluated: isapprox([-2.6492078, -1.4750095], [-2.103502, 0.26906272]; atol = 1.0e-13)\n  FAIL network_pullback!: central differences, and it adds  [8 failed, 0 errored; depends on: network, network_pullback]\n       test/runtests.jl:79 FAIL isapprox(gw, cdiff(F, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n       test/runtests.jl:81 FAIL isapprox(collect(ub), cdiff(Fu, [u...], 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([-7.1878401, -0.30552365], [-0.86675509, -0.12422399]; atol = 1.0e-7)\n  FAIL rhs_pullback!: both models against central differences  [4 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]\n       test/runtests.jl:115 FAIL isapprox(collect(ub), cdiff(Fu, [u...], 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([-6.5413179, 1.4397574], [-2.7027662, -1.0315755]; atol = 1.0e-7)\n       test/runtests.jl:116 FAIL isapprox(gw, cdiff(Fw, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [2 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. network            0.89  implemented  failing-deps=4 passing-deps=1  src/UdeKit.jl:101\n  2. network_pullback   0.87  implemented  failing-deps=3 passing-deps=0  src/UdeKit.jl:129\n  3. rhs_pullback       0.71  implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229\n  4. rhs                0.58  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:207\n  5. rk4_step           0.35  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:243\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "network",
+          "misconception": "weight-layout-offsets",
+          "name": "network-biases-swapped",
+          "stage": 1
+        },
+        {
+          "body": "x, y = u[1], u[2]\nz1 = ntuple(i -> w[i] * x + w[5+i] * y + w[10+i], 5)\nh1 = map(rbf, z1)\nz2 = ntuple(5) do i\n    z = w[40+i]\n    for j in 1:5\n        z += w[15+i+5*(j-1)] * h1[j]\n    end\n    z\nend\nh2 = map(rbf, z2)\nob1, ob2 = ob[1], ob[2]\nfor j in 1:5\n    gw[46+2*(j-1)] += ob1 * h2[j]\n    gw[47+2*(j-1)] += ob2 * h2[j]\nend\ngw[56] += ob1\ngw[57] += ob2\nzb2 = ntuple(j -> (w[46+2*(j-1)] * ob1 + w[47+2*(j-1)] * ob2) * drbf(z2[j]), 5)\nfor i in 1:5\n    gw[40+i] += zb2[i]\n    for j in 1:5\n        gw[15+i+5*(j-1)] += zb2[i] * h1[j]\n    end\nend\nzb1 = ntuple(5) do j\n    s = 0.0\n    for i in 1:5\n        s += w[15+i+5*(j-1)] * zb2[i]\n    end\n    s * drbf(z1[j])\nend\nxb, yb = 0.0, 0.0\nfor i in 1:5\n    gw[i] += zb1[i]\n    gw[5+i] += zb1[i]\n    gw[10+i] += zb1[i]\n    xb += zb1[i] * w[i]\n    yb += zb1[i] * w[5+i]\nend\nreturn (xb, yb)\n",
+          "description": "d/dW1[i, j] taken as the unit's cotangent alone, without the input it multiplies: right for the biases, wrong for every first-layer weight",
+          "expect_start": "network_pullback",
+          "golden": "== tutor explain: ude, stage 1 ==\n\nStart here: hole `network_pullback` at src/UdeKit.jl:129\n  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: reverse-mode.\n\nTests: 5/8 testsets pass\n  FAIL network_pullback!: central differences, and it adds  [4 failed, 0 errored; depends on: network, network_pullback]\n       test/runtests.jl:79 FAIL isapprox(gw, cdiff(F, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n       test/runtests.jl:79 FAIL isapprox(gw, cdiff(F, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n  FAIL rhs_pullback!: both models against central differences  [2 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]\n       test/runtests.jl:116 FAIL isapprox(gw, cdiff(Fw, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n       test/runtests.jl:116 FAIL isapprox(gw, cdiff(Fw, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [2 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. network_pullback   1.0   implemented  failing-deps=3 passing-deps=0  src/UdeKit.jl:129\n  2. rhs_pullback       0.82  implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229\n  3. network            0.77  implemented  failing-deps=3 passing-deps=2  src/UdeKit.jl:101\n  4. rhs                0.67  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:207\n  5. rk4_step           0.41  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:243\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "network_pullback",
+          "misconception": "weight-gradient-needs-its-input",
+          "name": "network_pullback-input-factor-dropped",
+          "stage": 1
+        },
+        {
+          "body": "n = network(w, u)\nreturn (m.alpha * u[1] + n[1], -m.gamma * u[1] + n[2])\n",
+          "description": "the death term written as -gamma x instead of -gamma y: a known term attached to the wrong species, which the network would have to undo",
+          "expect_start": "rhs",
+          "golden": "== tutor explain: ude, stage 1 ==\n\nStart here: hole `rhs` at src/UdeKit.jl:207\n  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: known-plus-learned.\n\nTests: 5/8 testsets pass\n  FAIL rhs: known terms plus the network, by model  [2 failed, 0 errored; depends on: network, rhs]\n       test/runtests.jl:95 FAIL isapprox(r[1], 3.1; rtol = 4 * EPS) && isapprox(r[2], -5.65; rtol = 4 * EPS)\n       test/runtests.jl:102 FAIL rhs(UDE(LVP.alpha, LVP.gamma), zeros(NWEIGHTS), (2.0, 3.0)) == (LVP.alpha * 2.0, -(LVP.gamma) * 3.0)  evaluated: (2.6, -3.6) == (2.6, -5.4)\n  FAIL rhs_pullback!: both models against central differences  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]\n       test/runtests.jl:115 FAIL isapprox(collect(ub), cdiff(Fu, [u...], 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([-6.5413179, 1.4397574], [-7.8461344, 2.7445738]; atol = 1.0e-7)\n  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. rhs                1.0   implemented  failing-deps=3 passing-deps=0  src/UdeKit.jl:207\n  2. rhs_pullback       0.82  implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229\n  3. network            0.77  implemented  failing-deps=3 passing-deps=2  src/UdeKit.jl:101\n  4. network_pullback   0.67  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:129\n  5. rk4_step           0.41  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:243\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "rhs",
+          "misconception": "known-term-on-wrong-species",
+          "name": "rhs-death-rate-on-the-prey",
+          "stage": 1
+        },
+        {
+          "body": "b = network_pullback!(gw, w, u, (kb[1], 0.0))\nc = network_pullback!(gw, w, u, (0.0, kb[2]))\nnetwork_pullback!(gw, w, u, kb)\nreturn (b[1] + c[1] + m.alpha * kb[1], b[2] + c[2] - m.gamma * kb[2])\n",
+          "description": "network_pullback! called once per output component: the state gradient is right, but every weight gradient is added twice",
+          "expect_start": "rhs_pullback",
+          "golden": "== tutor explain: ude, stage 1 ==\n\nStart here: hole `rhs_pullback` at src/UdeKit.jl:229\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: reverse-mode.\n\nTests: 6/8 testsets pass\n  FAIL rhs_pullback!: both models against central differences  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]\n       test/runtests.jl:116 FAIL isapprox(gw, cdiff(Fw, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…\n  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. rhs_pullback       1.0   implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229\n  2. network_pullback   0.82  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:129\n  3. rhs                0.82  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:207\n  4. network            0.63  implemented  failing-deps=2 passing-deps=3  src/UdeKit.jl:101\n  5. rk4_step           0.5   implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:245\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "rhs_pullback",
+          "misconception": "pullback-called-per-output",
+          "name": "rhs_pullback-network-counted-twice",
+          "stage": 1
+        },
+        {
+          "body": "k1 = f(u)\nk2 = f((u[1] + h * k1[1], u[2] + h * k1[2]))\nk3 = f((u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2]))\nk4 = f((u[1] + h * k3[1], u[2] + h * k3[2]))\nreturn (u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),\n        u[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]))\n",
+          "description": "k2 evaluated at u + h k1 instead of u + h/2 k1: one character, and the method drops to second order",
+          "expect_start": "rk4_step",
+          "golden": "== tutor explain: ude, stage 1 ==\n\nStart here: hole `rk4_step` at src/UdeKit.jl:243\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: runge-kutta-stages.\n\nTests: 6/8 testsets pass\n  FAIL rk4_step: fourth order, and the Lotka-Volterra invariant  [4 failed, 0 errored; depends on: rk4_step]\n       test/runtests.jl:134 FAIL 4.9 < slope < 5.1  evaluated: 4.9 < 1.9795497 < 5.1\n       test/runtests.jl:134 FAIL 4.9 < slope < 5.1  evaluated: 4.9 < 1.9946609 < 5.1\n  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [2 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. rk4_step           1.0   implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:243\n  2. rhs_pullback       0.5   implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:229\n  3. network_pullback   0.41  implemented  failing-deps=1 passing-deps=2  src/UdeKit.jl:129\n  4. rhs                0.41  implemented  failing-deps=1 passing-deps=2  src/UdeKit.jl:207\n  5. network            0.32  implemented  failing-deps=1 passing-deps=4  src/UdeKit.jl:101\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "rk4_step",
+          "misconception": "stage-at-half-step",
+          "name": "rk4_step-full-step-for-k2",
+          "stage": 1
+        },
+        {
+          "body": "K = size(data, 2)\nnsteps = (K - 1) * every\nf = u -> rhs(m, w, u)\nus = trajectory(f, (data[1, 1], data[2, 1]), h, nsteps)\nN = 2K\nL = 0.0\nfor k in 1:K\n    u = us[(k-1)*every+1]\n    L += (u[1] - data[1, k])^2 + (u[2] - data[2, k])^2\nend\nL /= N\ng = zeros(length(w))\nub = (0.0, 0.0)\nfor n in nsteps:-1:1\n    u = us[n]\n    k1 = f(u)\n    a2 = (u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2])\n    k2 = f(a2)\n    a3 = (u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2])\n    k3 = f(a3)\n    a4 = (u[1] + h * k3[1], u[2] + h * k3[2])\n    b4 = rhs_pullback!(g, m, w, a4, (h / 6 * ub[1], h / 6 * ub[2]))\n    kb3 = (h / 3 * ub[1] + h * b4[1], h / 3 * ub[2] + h * b4[2])\n    b3 = rhs_pullback!(g, m, w, a3, kb3)\n    kb2 = (h / 3 * ub[1] + h / 2 * b3[1], h / 3 * ub[2] + h / 2 * b3[2])\n    b2 = rhs_pullback!(g, m, w, a2, kb2)\n    kb1 = (h / 6 * ub[1] + h / 2 * b2[1], h / 6 * ub[2] + h / 2 * b2[2])\n    b1 = rhs_pullback!(g, m, w, u, kb1)\n    ub = (ub[1] + b4[1] + b3[1] + b2[1] + b1[1], ub[2] + b4[2] + b3[2] + b2[2] + b1[2])\n    if n % every == 0\n        k = n ÷ every + 1\n        v = us[n+1]\n        ub = (ub[1] + 2 * (v[1] - data[1, k]) / N, ub[2] + 2 * (v[2] - data[2, k]) / N)\n    end\nend\nreturn L, g\n",
+          "description": "each observation's residual is added to the cotangent after stepping back past it, so it is attributed to the state one step too early",
+          "expect_start": "loss_and_gradient",
+          "golden": "== tutor explain: ude, stage 2 ==\n\nStart here: hole `loss_and_gradient` at src/UdeKit.jl:287\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: discrete-adjoint.\n\nTests: 7/8 testsets pass\n  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [2 failed, 0 errored; depends on: loss_and_gradient, network, network_pullback, rhs, rhs_pullback, rk4_step]\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. loss_and_gradient  1.0   implemented  failing-deps=1 passing-deps=0  src/UdeKit.jl:287\n  2. rhs_pullback       0.71  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:229\n  3. rk4_step           0.71  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:243\n  4. network_pullback   0.58  implemented  failing-deps=1 passing-deps=2  src/UdeKit.jl:129\n  5. rhs                0.58  implemented  failing-deps=1 passing-deps=2  src/UdeKit.jl:207\n  6. network            0.45  implemented  failing-deps=1 passing-deps=4  src/UdeKit.jl:101\n  7. adam               0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:338\n  8. bfgs               0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:384\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "loss_and_gradient",
+          "misconception": "adjoint-ordering",
+          "name": "loss_and_gradient-observation-added-after-the-step",
+          "stage": 2
+        },
+        {
+          "body": "w = Vector{Float64}(w0)\nn = length(w)\nm = zeros(n)\nv = zeros(n)\nfor t in 1:iters\n    _, g = fg(w)\n    for i in 1:n\n        m[i] = 0.9 * m[i] + 0.1 * g[i]\n        v[i] = 0.999 * v[i] + 0.001 * g[i]\n        w[i] -= lr * (m[i] / (1 - 0.9^t)) / (sqrt(v[i] / (1 - 0.999^t)) + 1e-8)\n    end\nend\nreturn w\n",
+          "description": "v accumulates g instead of g.^2: sqrt of a negative mean fails as soon as a gradient entry is negative",
+          "expect_start": "adam",
+          "golden": "== tutor explain: ude, stage 2 ==\n\nStart here: hole `adam` at src/UdeKit.jl:340\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: adaptive-step-optimizer.\n\nTests: 7/8 testsets pass\n  FAIL adam: the first step in closed form  [0 failed, 1 errored; depends on: adam]\n       test/runtests.jl:186 ERROR DomainError(-1.0, \"sqrt was called with a negative real argument but will only return a complex result if called with a complex argument. Try sqrt(Complex(x)).\")\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. adam               1.0   implemented  failing-deps=1 passing-deps=0  src/UdeKit.jl:340\n  2. network            0.0   implemented  failing-deps=0 passing-deps=5  src/UdeKit.jl:101\n  3. network_pullback   0.0   implemented  failing-deps=0 passing-deps=3  src/UdeKit.jl:129\n  4. rhs                0.0   implemented  failing-deps=0 passing-deps=3  src/UdeKit.jl:207\n  5. rhs_pullback       0.0   implemented  failing-deps=0 passing-deps=2  src/UdeKit.jl:229\n  6. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/UdeKit.jl:243\n  7. loss_and_gradient  0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:287\n  8. bfgs               0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:385\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "adam",
+          "misconception": "second-moment-is-squared",
+          "name": "adam-second-moment-not-squared",
+          "stage": 2
+        },
+        {
+          "body": "w = Vector{Float64}(w0)\nn = length(w)\nL, g = fg(w)\nHinv = zeros(n, n)\nfor i in 1:n\n    Hinv[i, i] = 1.0\nend\nits = 0\nfor k in 1:iters\n    all(iszero, g) && break\n    p = zeros(n)\n    for i in 1:n, j in 1:n\n        p[i] -= Hinv[i, j] * g[j]\n    end\n    if _dot(p, g) >= 0\n        fill!(Hinv, 0.0)\n        for i in 1:n\n            Hinv[i, i] = 1.0\n            p[i] = -g[i]\n        end\n    end\n    pg = _dot(p, g)\n    a = 1.0\n    accepted = false\n    wnew, Lnew, gnew = w, L, g\n    for _ in 1:40\n        wnew = w .+ a .* p\n        Lnew, gnew = fg(wnew)\n        if isfinite(Lnew) && Lnew <= L + 1e-4 * a * pg\n            accepted = true\n            break\n        end\n        a /= 2\n    end\n    accepted || break\n    its = k\n    s = wnew .- w\n    y = gnew .- g\n    sy = _dot(s, y)\n    if sy > 1e-12\n        r = 1 / sy\n        Hy = zeros(n)\n        for i in 1:n, j in 1:n\n            Hy[i] += Hinv[i, j] * y[j]\n        end\n        yHy = _dot(y, Hy)\n        for j in 1:n, i in 1:n\n            Hinv[i, j] -= (r^2 * yHy + r) * s[i] * s[j] - r * (Hy[i] * s[j] + s[i] * Hy[j])\n        end\n    end\n    w, L, g = wnew, Lnew, gnew\nend\nreturn w, L, its\n",
+          "description": "the rank-two correction added with the wrong sign: Hinv stops approximating the inverse Hessian, the directions stop being descent directions and every few steps it falls back to steepest descent",
+          "expect_start": "bfgs",
+          "golden": "== tutor explain: ude, stage 2 ==\n\nStart here: hole `bfgs` at src/UdeKit.jl:386\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: quasi-newton.\n\nTests: 7/8 testsets pass\n  FAIL bfgs: Rosenbrock and a quadratic  [2 failed, 0 errored; depends on: bfgs]\n       test/runtests.jl:218 FAIL maximum(abs.(w .- 1)) < 1.0e-8 && its <= 100\n       test/runtests.jl:227 FAIL maximum(abs.(A .* w)) < 1.0e-10  evaluated: 8.931678 < 1.0e-10\n\nHoles at stage 2 (ranked by Ochiai over the measured test-to-hole map):\n  1. bfgs               1.0   implemented  failing-deps=1 passing-deps=0  src/UdeKit.jl:386\n  2. network            0.0   implemented  failing-deps=0 passing-deps=5  src/UdeKit.jl:101\n  3. network_pullback   0.0   implemented  failing-deps=0 passing-deps=3  src/UdeKit.jl:129\n  4. rhs                0.0   implemented  failing-deps=0 passing-deps=3  src/UdeKit.jl:207\n  5. rhs_pullback       0.0   implemented  failing-deps=0 passing-deps=2  src/UdeKit.jl:229\n  6. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/UdeKit.jl:243\n  7. loss_and_gradient  0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:287\n  8. adam               0.0   implemented  failing-deps=0 passing-deps=1  src/UdeKit.jl:340\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations adam(quadratic, 10 steps): 14  (reference 14)\n  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)\n  allocations network(57 weights): 0  (reference 0)\n  allocations network_pullback!(57 weights): 0  (reference 0)\n  allocations rhs(UDE): 0  (reference 0)\n  allocations rhs_pullback!(UDE): 0  (reference 0)\n  allocations rk4_step(UDE): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "bfgs",
+          "misconception": "bfgs-update-formula",
+          "name": "bfgs-update-sign-flipped",
+          "stage": 2
+        }
+      ],
+      "holes": [
+        {
+          "file": "src/UdeKit.jl",
+          "id": "network",
+          "kc": "network-layout",
+          "spec": "    network(w, u) -> NTuple{2,Float64}\n\nThe network's output at the state `u = (x, y)` for the weight vector `w`\n(length `NWEIGHTS`). The layout of `w`, with matrices stored column by\ncolumn:\n\n    w[1:10]   W1 (5x2): W1[i, j] = w[i + 5(j-1)]\n    w[11:15]  b1\n    w[16:40]  W2 (5x5): W2[i, j] = w[15 + i + 5(j-1)]\n    w[41:45]  b2\n    w[46:55]  W3 (2x5): W3[i, j] = w[45 + i + 2(j-1)]\n    w[56:57]  b3\n\n    h1 = rbf.(W1 u + b1),  h2 = rbf.(W2 h1 + b2),  out = W3 h2 + b3\n\nwith `rbf(z) = exp(-z^2)`. The output layer is linear.",
+          "stage": 1,
+          "summary": "network(w, u): two rbf layers of 5 units and a linear output, from one weight vector",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "network_pullback",
+          "kc": "reverse-mode",
+          "spec": "    network_pullback!(gw, w, u, ob) -> NTuple{2,Float64}\n\nReverse mode through `network` at `(w, u)` for the output cotangent\n`ob = (ob1, ob2)`: **adds** d(ob1 out1 + ob2 out2)/dw to `gw` (it does not\nreset `gw`), and returns d(ob1 out1 + ob2 out2)/du as `(xb, yb)`.\n\nIt recomputes the forward pass (nothing is stored between calls).\n`rbf'(z) = -2z exp(-z^2)`.",
+          "stage": 1,
+          "summary": "network_pullback!(gw, w, u, ob): reverse mode through the network, adding into gw",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "rhs",
+          "kc": "known-plus-learned",
+          "spec": "    rhs(m::UDE, w, u) -> NTuple{2,Float64}\n\nThe UDE's right-hand side at `u = (x, y)`: `(alpha x + n1, -gamma y + n2)`\nwith `(n1, n2) = network(w, u)` and `alpha`, `gamma` taken from `m`.",
+          "stage": 1,
+          "summary": "rhs(m::UDE, w, u): the known growth and death terms plus the network",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "rhs_pullback",
+          "kc": "reverse-mode",
+          "spec": "    rhs_pullback!(gw, m::UDE, w, u, kb) -> NTuple{2,Float64}\n\nReverse mode through `rhs(m, w, u)` for a `UDE` and the cotangent\n`kb = (kb1, kb2)`: adds the weights' part to `gw` (through\n`network_pullback!`) and returns d(kb1 rhs1 + kb2 rhs2)/du, which includes\nthe known terms' part `(alpha kb1, -gamma kb2)`.",
+          "stage": 1,
+          "summary": "rhs_pullback!(gw, m::UDE, w, u, kb): the network's reverse mode plus the known terms' derivative",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "rk4_step",
+          "kc": "runge-kutta-stages",
+          "spec": "    rk4_step(f, u, h) -> NTuple{2,Float64}\n\nOne step of the classical fourth-order Runge-Kutta method for `u' = f(u)`\nfrom the state `u` (a 2-tuple) with step `h`:\n\n    k1 = f(u), k2 = f(u + h/2 k1), k3 = f(u + h/2 k2), k4 = f(u + h k3)\n    u + h/6 (k1 + 2 k2 + 2 k3 + k4)",
+          "stage": 1,
+          "summary": "rk4_step(f, u, h): one classical Runge-Kutta step",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "loss_and_gradient",
+          "kc": "discrete-adjoint",
+          "spec": "    loss_and_gradient(m::Model, w, data, h, every) -> (L, g)\n\nThe fitting loss and its exact gradient with respect to the weights.\n\n`data` is a 2 x K matrix of observations at times 0, h every, 2 h every, ...\n(column k at time (k-1) h every). The model is integrated with `rk4_step`\nfrom the first observation, `u0 = (data[1, 1], data[2, 1])`, for\n(K-1) every steps of size `h`, and\n\n    L = (1 / 2K) * sum over k = 1..K of (x_k - data[1, k])^2 + (y_k - data[2, k])^2\n\nwith (x_k, y_k) the integrated state at the time of column k.\n\n`g` is dL/dw of this discrete computation (the RK4 steps as computed, not\nthe ODE's exact solution), found by one forward pass that stores the states\nand one backward pass through the steps in reverse order (a discrete\nadjoint), using `rhs_pullback!`. Its cost does not grow with the number of\nweights.",
+          "stage": 2,
+          "summary": "loss_and_gradient(m, w, data, h, every): the fitting loss and its exact gradient by a discrete adjoint",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "adam",
+          "kc": "adaptive-step-optimizer",
+          "spec": "    adam(fg, w0; iters, lr) -> Vector{Float64}\n\n`iters` steps of Adam (Kingma and Ba 2015) on the function `fg(w) -> (L, g)`\nfrom `w0` (not modified), with beta1 = 0.9, beta2 = 0.999, epsilon = 1e-8\nand step size `lr`. At step t = 1, 2, ...:\n\n    m = beta1 m + (1 - beta1) g,      v = beta2 v + (1 - beta2) g.^2\n    w = w - lr (m / (1 - beta1^t)) ./ (sqrt.(v / (1 - beta2^t)) .+ epsilon)\n\nwith m and v starting at zero. Returns the final weights.",
+          "stage": 2,
+          "summary": "adam(fg, w0; iters, lr): Adam with bias correction",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/UdeKit.jl",
+          "id": "bfgs",
+          "kc": "quasi-newton",
+          "spec": "    bfgs(fg, w0; iters) -> (w, L, its)\n\nMinimize `fg(w) -> (L, g)` from `w0` (not modified) by BFGS with an\ninverse-Hessian approximation `Hinv` and a backtracking line search.\nEach iteration:\n\n0. If every entry of g is zero, stop (w is a stationary point).\n1. p = -Hinv g. If p is not a descent direction (p'g >= 0), reset Hinv to\n   the identity and use p = -g.\n2. Try a = 1, 1/2, 1/4, ... (at most 40 tries) until\n   `fg(w + a p)` is finite and L(w + a p) <= L + 1e-4 a p'g (Armijo).\n   If no try meets that condition, stop without taking the step.\n3. With s = (new w) - w, y = (new g) - g and s'y > 1e-12: on the first\n   iteration scale Hinv by s'y / y'y, then update\n       Hinv = (I - r s y') Hinv (I - r y s') + r s s',   r = 1 / s'y\n   (skip the update when s'y <= 1e-12).\n\nHinv starts as the identity. Stops after `iters` iterations. Returns the\nfinal weights, their loss and the number of iterations done.",
+          "stage": 2,
+          "summary": "bfgs(fg, w0; iters): BFGS with a backtracking Armijo line search",
+          "trivial_bodies": 3
+        }
+      ],
+      "mutants": {
+        "adam": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "bfgs": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "loss_and_gradient": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "network": [
+          {
+            "caught": true,
+            "failing_testsets": 4,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 5,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 4,
+            "trivial": 3
+          }
+        ],
+        "network_pullback": [
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "rhs": [
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 3
+          }
+        ],
+        "rhs_pullback": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "rk4_step": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ]
+      },
+      "name": "ude",
+      "package": "UdeKit",
+      "problems": [],
+      "stages": [
+        1,
+        2
+      ],
+      "testsets": [
+        "adam: the first step in closed form",
+        "bfgs: Rosenbrock and a quadratic",
+        "loss_and_gradient: zero on its own trajectory, exact gradient",
+        "network: the documented weight layout",
+        "network_pullback!: central differences, and it adds",
+        "rhs: known terms plus the network, by model",
+        "rhs_pullback!: both models against central differences",
+        "rk4_step: fourth order, and the Lotka-Volterra invariant"
       ]
     }
   ],

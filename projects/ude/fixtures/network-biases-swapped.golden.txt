@@ -1,0 +1,39 @@
+== tutor explain: ude, stage 1 ==
+
+Start here: hole `network` at src/UdeKit.jl:101
+  why: 4 of the 4 failing testsets depend on it (Ochiai 0.89); 1 of its dependent testsets pass.
+  Read its docstring: it is the specification. Knowledge component: network-layout.
+
+Tests: 4/8 testsets pass
+  FAIL network: the documented weight layout  [5 failed, 0 errored; depends on: network]
+       test/runtests.jl:65 FAIL isapprox(collect(network(w, u)), out; atol = 1.0e-13)  evaluated: isapprox([-0.48837974, -0.94893846], [0.26465091, -0.50387143]; atol = 1.0e-13)
+       test/runtests.jl:65 FAIL isapprox(collect(network(w, u)), out; atol = 1.0e-13)  evaluated: isapprox([-2.6492078, -1.4750095], [-2.103502, 0.26906272]; atol = 1.0e-13)
+  FAIL network_pullback!: central differences, and it adds  [8 failed, 0 errored; depends on: network, network_pullback]
+       test/runtests.jl:79 FAIL isapprox(gw, cdiff(F, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…
+       test/runtests.jl:81 FAIL isapprox(collect(ub), cdiff(Fu, [u...], 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([-7.1878401, -0.30552365], [-0.86675509, -0.12422399]; atol = 1.0e-7)
+  FAIL rhs_pullback!: both models against central differences  [4 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]
+       test/runtests.jl:115 FAIL isapprox(collect(ub), cdiff(Fu, [u...], 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([-6.5413179, 1.4397574], [-2.7027662, -1.0315755]; atol = 1.0e-7)
+       test/runtests.jl:116 FAIL isapprox(gw, cdiff(Fw, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…
+  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [2 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]
+       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…
+       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. network            0.89  implemented  failing-deps=4 passing-deps=1  src/UdeKit.jl:101
+  2. network_pullback   0.87  implemented  failing-deps=3 passing-deps=0  src/UdeKit.jl:129
+  3. rhs_pullback       0.71  implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229
+  4. rhs                0.58  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:207
+  5. rk4_step           0.35  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:243
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations adam(quadratic, 10 steps): 14  (reference 14)
+  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)
+  allocations network(57 weights): 0  (reference 0)
+  allocations network_pullback!(57 weights): 0  (reference 0)
+  allocations rhs(UDE): 0  (reference 0)
+  allocations rhs_pullback!(UDE): 0  (reference 0)
+  allocations rk4_step(UDE): 0  (reference 0)
+  JET: not used by this project's measurements

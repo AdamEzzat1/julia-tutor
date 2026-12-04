@@ -1,0 +1,83 @@
+---
+title: "SINDy under noise: does smoothing the derivative move the cliff?"
+author: "Your name"
+format: html
+---
+
+<!--
+How this report is checked (`tutor case check <dir> 3`):
+
+* One `## ` section per step of the method, with exactly these headings
+  (a longer heading that starts with one is fine).
+* Every number you quote from your study is tagged right after it:
+  `0.02{claim:cliff_fd}`, `tie{claim:choice}`. The checker compares it
+  with what your study() returned: half a unit in the last digit you wrote
+  is allowed, nothing more; integers written without a point must be exact.
+  Write numbers, not inline code: the checker does not run Quarto. Put
+  a space before the number: "degree-3{claim:...}" is read as the word
+  "degree-3", not as 3, so write "degree 3".
+* Some claims must sit together in one paragraph (both cliffs and the
+  choice, the false-discovery rates, the clean-library cliff next to the
+  noisy one, the window's erosion, the recovered model in time, the counts
+  past the cliff, the degree-3 re-check, the validity range).
+  `tutor case show sindy` lists every claim, its section and the required
+  evidence.
+* Your estimate goes in the Scales section with an {estimate:fd_noise_x}
+  tag. It is never graded; the check prints it next to what you measured.
+
+No software grades the reasoning. The rubric (`tutor case show sindy
+--rubric`) is for you, a peer or an instructor.
+-->
+
+## Question
+
+State the question, the noise grid, the threshold, what counts as
+recovered, the cliff, and when smoothing "moves" it, fixed before any
+fit. Quote the operating point: sampling every ...{claim:dt} up to
+...{claim:t_end}, ...{claim:n_samples} samples, ...{claim:n_candidates}
+candidates of which ...{claim:n_terms_true} are true, threshold
+...{claim:lambda}, half-width ...{claim:w}, ...{claim:recover_min} of
+...{claim:n_seeds} patterns.
+
+## Scales and estimate
+
+Your estimate of the central difference's error at 1% noise, written
+before computing it: ...{estimate:fd_noise_x}; the measured error
+(...{claim:fd_noise_x}) against the size of dx/dt (...{claim:sd_dx}) and
+against the smoothed derivative's error (...{claim:sg_noise_x}).
+
+## Model and assumptions
+
+What is assumed about the library, the noise, the threshold and the data,
+and the integrator's check (...{claim:rk4_diff}).
+
+## Method choice
+
+Both cliffs and the choice by the stated rule, in one paragraph. The
+false-discovery rates past the cliff for both derivatives, in one
+paragraph.
+
+## Verification
+
+The fit on exact derivatives (...{claim:exact_coef_err}) and on
+noiseless central differences (...{claim:fd_coef_err},
+...{claim:y_coef_fd}).
+
+## Validation
+
+What sets the cliff? The cliff with a clean library next to the cliff
+with the noisy one, in one paragraph. What smoothing costs: the smallest
+coefficient as the window widens, in one paragraph. The recovered model
+simulated against the truth, in one paragraph, and why its horizon is
+what it is.
+
+## Uncertainty and sensitivity
+
+The counts just past the cliff and what ten patterns can show, in one
+paragraph; the degree-3 re-check and whether the answer holds, in one
+paragraph.
+
+## Claims and limits
+
+Your claims, the evidence for each, the limitations, and the range where
+the conclusion was tested, in one paragraph. Nothing beyond it.

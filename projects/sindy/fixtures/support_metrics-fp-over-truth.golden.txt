@@ -1,0 +1,29 @@
+== tutor explain: sindy, stage 2 ==
+
+Start here: hole `support_metrics` at src/SindyKit.jl:357
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: false-discovery.
+
+Tests: 7/8 testsets pass
+  FAIL support_metrics  [1 failed, 0 errored; depends on: support_metrics]
+       test/runtests.jl:171 FAIL support_metrics([-3.0 0.0; 0.0 1.0e-12; 7.0 0.0], T) == (tp = 2, fp = 1, fn = 0)  evaluated: (tp = 2, fp = 3, fn = 0) == (tp = 2, fp = 1, fn = 0)
+
+Holes at stage 2 (ranked by Ochiai over the measured test-to-hole map):
+  1. support_metrics    1.0   implemented  failing-deps=1 passing-deps=0  src/SindyKit.jl:357
+  2. lorenz             0.0   implemented  failing-deps=0 passing-deps=4  src/SindyKit.jl:102
+  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:119
+  4. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158
+  5. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186
+  6. sg_diff            0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:215
+  7. qr_lstsq           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:249
+  8. stlsq              0.0   implemented  failing-deps=0 passing-deps=1  src/SindyKit.jl:321
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations central_diff(50 x 3): 1  (reference 1)
+  allocations library(50 x 3, degree 2): 19  (reference 19)
+  allocations lorenz: 0  (reference 0)
+  allocations rk4_step(lorenz): 0  (reference 0)
+  JET: not used by this project's measurements

@@ -41,6 +41,33 @@ export const BUILT_CASES: { id: string; course: string; title: string; summary: 
       "then measure which integrator meets a four-digit budget for the least work, why the explicit step is " +
       "pinned by stability, and whether the choice survives slower reactions (it does not).",
   },
+  {
+    id: "ude",
+    course: "sciml",
+    title: "Missing physics: does a UDE predict beyond its data better than a neural ODE?",
+    summary:
+      "Write a small network with its reverse mode, a universal differential equation, RK4, a discrete adjoint, " +
+      "Adam and BFGS, then measure over sixteen fixed starts whether keeping the known physics predicts beyond " +
+      "the data better than a neural ODE, and where that fails (a shorter window, four times the noise).",
+  },
+  {
+    id: "ident",
+    course: "scicomp",
+    title: "Identifiability: which epidemic parameters can case counts determine?",
+    summary:
+      "Write an SIR model, RK4, a Poisson likelihood, Nelder-Mead, a finite-difference Hessian and profile " +
+      "likelihood, then measure which of the infection rate, recovery rate and reporting fraction 80 days of " +
+      "counts determine, why the first 12 days determine none, and what overdispersed counts do to the intervals.",
+  },
+  {
+    id: "sindy",
+    course: "sciml",
+    title: "SINDy under noise: does smoothing the derivative move the cliff?",
+    summary:
+      "Write the Lorenz system, a polynomial library, central and Savitzky-Golay derivatives, Householder least " +
+      "squares and thresholded sparse regression, then measure up to what noise the exact equations come back, " +
+      "why smoothing the derivative does not move that cliff, and how many reported terms are false beyond it.",
+  },
 ];
 
 export const caseHref = (id: string) => `case-${id}.html`;

@@ -1,0 +1,81 @@
+---
+title: "Identifiability: which epidemic parameters can case counts determine?"
+author: "Your name"
+format: html
+---
+
+<!--
+How this report is checked (`tutor case check <dir> 3`):
+
+* One `## ` section per step of the method, with exactly these headings
+  (a longer heading that starts with one is fine).
+* Every number you quote from your study is tagged right after it:
+  `0.44{claim:beta_lo}`, `all{claim:ident_full}`. The checker compares it
+  with what your study() returned: half a unit in the last digit you wrote
+  is allowed, nothing more; integers written without a point must be exact.
+  Write numbers, not inline code: the checker does not run Quarto.
+* Some claims must sit together in one paragraph (the three full-window
+  intervals with the verdict, the early window's open ends with beta's
+  interval and the verdict, both Pearson statistics, the coverage counts,
+  the early Wald interval, the overdispersed re-check, the validity
+  range). `tutor case show ident` lists every claim, its section and the
+  required evidence.
+* Your estimate goes in the Scales section with an {estimate:n_reported}
+  tag. It is never graded; the check prints it next to what you measured.
+
+No software grades the reasoning. The rubric (`tutor case show ident
+--rubric`) is for you, a peer or an instructor.
+-->
+
+## Question
+
+State the question, the quantities of interest and the criterion for
+"identified", fixed before any fit. Quote the operating point: a town of
+...{claim:n_pop}, windows of ...{claim:t_full} and ...{claim:t_early}
+days, level ...{claim:level}, factor ...{claim:factor}.
+
+## Scales and estimate
+
+The true model's growth rate (...{claim:r_true}) and R0
+(...{claim:r0_true}); your estimate of the total reported cases, written
+before any fit: ...{estimate:n_reported}; the count in the data:
+...{claim:n_reported}; how far the early window is from depletion
+(...{claim:s_early}).
+
+## Model and assumptions
+
+The model, the noise model, the ...{claim:n_params} parameters and their
+scale, the integrator and its check against a finer one
+(...{claim:rk4_diff}), and the search.
+
+## Method choice
+
+The full-window estimates. The three full-window intervals and the
+verdict, in one paragraph. The early window's open ends, beta's interval
+and the verdict, in one paragraph, and what combination of the parameters
+the early counts do determine.
+
+## Verification
+
+The profile through the fit's optimum against the fit
+(...{claim:prof_gap}); Wald against profile where both should agree
+(...{claim:wald_profile_diff}); how many intervals hold the truth
+(...{claim:truth_in_full}).
+
+## Validation
+
+Does the noise model fit? Both Pearson statistics in one paragraph, with
+the spread you expect from their degrees of freedom.
+
+## Uncertainty and sensitivity
+
+Coverage of both kinds of interval over the simulated data sets, in one
+paragraph; the early window's Wald interval for gamma, in one paragraph,
+and why it misleads; the overdispersed re-check (the dispersion, the
+verdict, how many intervals hold the truth, the coverage, and whether the
+verdict holds), in one paragraph.
+
+## Claims and limits
+
+Your claims, the evidence for each, the limitations, and the range where
+the conclusion was tested, in one paragraph. Nothing beyond it.

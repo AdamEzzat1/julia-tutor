@@ -1,0 +1,26 @@
+== tutor explain: sindy, stage 1 ==
+
+Start here: hole `central_diff` at src/SindyKit.jl:186
+  why: 1 of the 1 failing testsets depend on it (Ochiai 0.71); 1 of its dependent testsets pass.
+  Read its docstring: it is the specification. Knowledge component: finite-differences.
+
+Tests: 7/8 testsets pass
+  FAIL central_diff  [2 failed, 0 errored; depends on: central_diff]
+       test/runtests.jl:82 FAIL all(abs.(D[:, 1] .- 2 .* t) .< 1.0e-9) && (all(abs.(D[:, 2] .- 3) .< 1.0e-9) && all(abs.(D[:, 3] .+ t) .< 1.0e-9))
+       test/runtests.jl:86 FAIL 3.6 < e(0.02) / e(0.01) < 4.4  evaluated: 3.6 < 1.9956602 < 4.4
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. central_diff       0.71  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:186
+  2. lorenz             0.0   implemented  failing-deps=0 passing-deps=4  src/SindyKit.jl:102
+  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:119
+  4. library            0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:158
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations central_diff(50 x 3): 1  (reference 1)
+  allocations library(50 x 3, degree 2): 19  (reference 19)
+  allocations lorenz: 0  (reference 0)
+  allocations rk4_step(lorenz): 0  (reference 0)
+  JET: not used by this project's measurements

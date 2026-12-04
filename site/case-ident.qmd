@@ -1,0 +1,154 @@
+---
+title: "Case: Identifiability: which epidemic parameters can case counts determine?"
+subtitle: "A scientific case project in the scicomp course. Generated from projects/ident/case/case.toml by `tutor case site`; do not edit."
+---
+
+::: {.callout-note}
+This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
+:::
+
+Write an SIR model with a reporting fraction, RK4, the Poisson likelihood of daily counts, Nelder-Mead, a finite-difference Hessian and profile likelihood. Then measure which of the infection rate, the recovery rate and the reporting fraction the counts pin down, from the whole epidemic and from its first twelve days, and whether the intervals can be trusted.
+
+## The question
+
+A town of 10 000 people reports its new cases every day. Ten people are infectious on day 0. The epidemic follows an SIR model with infection rate beta and recovery rate gamma, and only a fraction rho of new infections is reported; the counts are Poisson around the reported mean. From the counts of days 1 to 80, which of beta, gamma and rho can be determined: is each one's 95% profile-likelihood interval closed, and no wider than a factor of 2? And from days 1 to 12 only, while the epidemic is still growing?
+
+* **Quantity of interest:** For each of beta, gamma and rho, from the 80-day and the 12-day counts: the maximum-likelihood estimate, the 95% profile-likelihood interval (possibly open on one side), and whether the parameter is identified (a closed interval with upper over lower bound at most 2).
+* **Required accuracy:** An interval is reported to two digits and an estimate to three. A parameter is identified when its interval is closed and spans at most a factor of 2; the answer is the number identified in each window. Coverage is a count out of twenty data sets.
+* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Estimate first:** Before fitting anything, estimate the total number of cases reported over the 80 days, from the true rates and the final-size relation z = 1 - exp(-R0 z) for the fraction z of the town ever infected (R0 = beta / gamma). Write it in the report with an {estimate:n_reported} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> n_reported <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
+
+## Data
+
+Kind: simulated, with the generator and the true parameters given. The data are simulated: SIR with beta = 0.45, gamma = 0.17 per day and a reporting fraction rho = 0.3, from S = 0.999 and I = 0.001 on day 0, integrated by RK4 with 8 steps a day; the expected reported cases on day d are rho times 10 000 times the drop in S over that day. The counts are Poisson draws around those means, from StableRNG(2026). Twenty more data sets, for the coverage check, use StableRNG(1001) to StableRNG(1020). The robustness check draws overdispersed counts (each day's mean multiplied by a Gamma(5, 1/5) factor first) from the same seeds, shifted by 5000 for the coverage sets. Nothing is downloaded.
+
+Difficulties built in on purpose, each tied to a knowledge component:
+
+* While the epidemic is growing and S is still near 1, the cases grow like exp((beta - gamma) t) with a size set by rho beta. Data from that phase determine the growth rate and that product, not beta, gamma and rho one by one: many triples fit equally well, and a fit returns one of them with no warning. (`structural-identifiability`)
+* An interval from the Hessian at the best fit (a Wald interval) assumes the log-likelihood is a parabola. On a ridge it is not, and the Wald interval can be finite, narrow and wrong while the profile likelihood is flat to the edge of the range. (`profile-likelihood`)
+* The fit is a search over three parameters with no gradient. Nelder-Mead can stall in a long narrow valley; restarting it, and walking the profile from the previous point's optimum, is what makes the profile a profile and not a jagged collection of local minima. (`derivative-free-search`)
+* A 95% interval is a statement about many data sets, not about this one: about one in twenty misses. Whether the intervals are calibrated has to be checked on data sets where the truth is known, and it depends on the noise model being right. (`coverage`)
+
+## Milestones
+
+1. **The model and its likelihood: SIR, one RK4 step, the expected reported cases, the Poisson likelihood.** Fill the four stage-1 holes (`tutor start ident 1 <dir>`) until the visible tests pass, then run `tutor case check <dir> 1`. The hidden acceptance tests use other states, rates, days and counts, so code fitted to the visible tests does not pass. Method steps: Model and assumptions, Verification.
+2. **Inference: Nelder-Mead, the Hessian, the profile and its interval.** Start stage 2 (`tutor case start ident <dir>`). It opens all eight holes and adds study.jl and report.qmd. Then run `tutor case check <dir> 2`. Method steps: Method choice, Verification.
+3. **The study and the report.** Write study.jl (its docstrings are the spec) and report.qmd, then run `tutor case check <dir> 3`. This runs the hidden acceptance tests on your study, runs `study()` twice in fresh processes, and checks every tagged number in the report against what your code computed. study() fits 43 data sets and walks 49 profiles; the reference takes about 20 seconds on a laptop. Method steps: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+
+## What is checked, and what is not
+
+Checked by software, deterministically, in the sandbox on your machine:
+
+* each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more);
+* the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
+
+**Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
+
+Required evidence:
+
+* the three full-window intervals and the verdict: `beta_lo`, `beta_hi`, `gamma_lo`, `gamma_hi`, `rho_lo`, `rho_hi`, `ident_full` (in one paragraph)
+* the early window's open ends, beta's interval and the verdict: `n_open_early`, `early_beta_lo`, `early_beta_hi`, `ident_early` (in one paragraph)
+* the integrator against a finer one: `rk4_diff`
+* the profile reaching the fit, and the Wald and profile intervals compared where both should hold: `prof_gap`, `wald_profile_diff`
+* both fits' Pearson statistics: `pearson_full`, `pearson_early` (in one paragraph)
+* the coverage of both kinds of interval over the simulated data sets: `n_cover`, `cover_profile`, `cover_wald` (in one paragraph)
+* the early window's Wald interval for gamma: `wald_gamma_lo_early`, `wald_gamma_hi_early` (in one paragraph)
+* the verdict re-checked with overdispersed counts, the dispersion that reveals them, the coverage, and whether the verdict holds: `robust_k`, `robust_pearson`, `robust_ident`, `robust_truth_in`, `robust_cover`, `robust_holds` (in one paragraph)
+* the range where the conclusion was tested: `valid_t_max`, `valid_level` (in one paragraph)
+
+Robustness: the counts are Poisson around the model's mean is re-checked under overdispersed counts: each day's mean multiplied by a Gamma(5, 1/5) factor before the Poisson draw (variance mu + mu^2 / 5), fitted with the same Poisson likelihood; the report says whether the conclusion still holds.
+
+| claim | section | what it is |
+|---|---|---|
+| `t_full` | Question | the number of days of counts in the full window |
+| `t_early` | Question | the number of days of counts in the early window |
+| `level` | Question | the confidence level of the intervals |
+| `factor` | Question | the widest ratio of upper to lower bound that counts as identified |
+| `n_pop` | Question | the population of the town |
+| `n_reported` | Scales and estimate | the total of the 80 reported counts |
+| `r_true` | Scales and estimate | the early growth rate beta - gamma of the true model |
+| `r0_true` | Scales and estimate | the basic reproduction number beta / gamma of the true model |
+| `s_early` | Scales and estimate | the susceptible fraction at the end of the early window, in the true model |
+| `rk4_diff` | Model and assumptions | the largest difference between the expected cases with 8 and with 64 RK4 steps a day, over the 80 days at the true parameters |
+| `n_params` | Model and assumptions | the number of fitted parameters |
+| `beta_hat` | Method choice | the estimate of beta from the full window |
+| `beta_lo` | Method choice | the lower end of beta's 95% profile interval, full window |
+| `beta_hi` | Method choice | the upper end of beta's 95% profile interval, full window |
+| `gamma_hat` | Method choice | the estimate of gamma from the full window |
+| `gamma_lo` | Method choice | the lower end of gamma's 95% profile interval, full window |
+| `gamma_hi` | Method choice | the upper end of gamma's 95% profile interval, full window |
+| `rho_hat` | Method choice | the estimate of rho from the full window |
+| `rho_lo` | Method choice | the lower end of rho's 95% profile interval, full window |
+| `rho_hi` | Method choice | the upper end of rho's 95% profile interval, full window |
+| `n_ident_full` | Method choice | how many of the three parameters are identified from the full window |
+| `ident_full` | Method choice | the full window's verdict (one of: all, some, none) |
+| `n_ident_early` | Method choice | how many of the three parameters are identified from the early window |
+| `ident_early` | Method choice | the early window's verdict (one of: all, some, none) |
+| `n_open_early` | Method choice | how many interval ends, of the six, are open in the early window |
+| `early_beta_lo` | Method choice | the lower end of beta's 95% profile interval, early window |
+| `early_beta_hi` | Method choice | the upper end of beta's 95% profile interval, early window |
+| `prof_gap` | Verification | the largest difference between a profile's minimum and the fit's minimum, full window |
+| `truth_in_full` | Verification | how many of the three full-window intervals contain the true value |
+| `wald_profile_diff` | Verification | the largest relative difference between a Wald and a profile interval end, full window |
+| `pearson_full` | Validation | the Pearson dispersion statistic of the full-window fit |
+| `pearson_early` | Validation | the Pearson dispersion statistic of the early-window fit |
+| `n_cover` | Uncertainty and sensitivity | the number of simulated data sets in the coverage check |
+| `cover_profile` | Uncertainty and sensitivity | how many of their profile intervals for gamma contain the true gamma |
+| `cover_wald` | Uncertainty and sensitivity | how many of their Wald intervals for gamma contain the true gamma |
+| `wald_gamma_lo_early` | Uncertainty and sensitivity | the lower end of gamma's Wald interval, early window |
+| `wald_gamma_hi_early` | Uncertainty and sensitivity | the upper end of gamma's Wald interval, early window |
+| `robust_k` | Uncertainty and sensitivity | the shape of the Gamma factor in the overdispersed counts |
+| `robust_pearson` | Uncertainty and sensitivity | the Pearson dispersion statistic of the Poisson fit to overdispersed counts |
+| `robust_n_ident` | Uncertainty and sensitivity | how many parameters are identified from the overdispersed counts |
+| `robust_truth_in` | Uncertainty and sensitivity | how many of those three intervals contain the true value |
+| `robust_cover` | Uncertainty and sensitivity | how many of twenty overdispersed data sets give a profile interval for gamma that contains the true gamma |
+| `robust_ident` | Uncertainty and sensitivity | the verdict from the overdispersed counts (one of: all, some, none) |
+| `robust_holds` | Uncertainty and sensitivity | whether the full window's verdict holds under the perturbed assumption (one of: holds, fails) |
+| `valid_t_max` | Claims and limits | the longest window of counts the conclusion was tested on |
+| `valid_level` | Claims and limits | the confidence level the conclusion was tested at |
+
+## Discussion questions
+
+1. Before fitting the first twelve days: which of beta, gamma and rho do you expect them to determine, and which combination of them? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+2. Before computing it: will gamma's Wald interval from the twelve days be wider or narrower than its profile interval? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+3. The twelve-day fit returns definite numbers for beta, gamma and rho. What in the fit's own output, without the profiles, could have warned you that they mean nothing? *(for discussion, judged with the rubric)*
+4. Before running the coverage check: out of twenty data sets, how many 95% intervals for gamma do you expect to contain the truth, and how far from that would surprise you? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+5. With overdispersed counts the parameters are still identified, yet most intervals miss the truth. Is that a failure of identifiability, of the noise model, or of both? What would you change to get calibrated intervals? *(for discussion, judged with the rubric)*
+6. An epidemiologist says early data are worthless for estimating the recovery rate. Using your profiles, say what early data are worth, and what extra information would make gamma identifiable from them. *(for discussion, judged with the rubric)*
+
+## Rubric
+
+For self-assessment, peer review or an instructor. It rewards supported claims; length, code volume and the number of plots earn nothing.
+
+| step | criterion | 0 | 1 | 2 |
+|---|---|---|---|---|
+| Question | States the question, the two windows, the parameters, the interval level and what counts as identified, before any result. | missing or vague | stated, but the criterion is chosen after the results | stated, with the criterion and why a closed, narrow interval is what identified means |
+| Scales and estimate | Estimates the reported total before fitting, from R0 and the final-size relation, and compares it with the data; relates the early window to how far S has fallen. | no estimate | an estimate without a method | an estimate from the final-size relation, compared with the count, and the early window placed on the growth curve |
+| Model and assumptions | States what is assumed: the SIR structure, the known population and initial infected, daily reporting of a fixed fraction, independent Poisson counts, and the integrator with its error. | none listed | listed | listed, with which ones could change the conclusion (for instance a reporting fraction that changes over time, or overdispersion) |
+| Method choice | Reports each parameter's estimate and profile interval for both windows, says which ends are open, and applies the stated criterion. | estimates only | intervals without the criterion | intervals, open ends and the criterion applied in both windows |
+| Verification | Shows the profiles reach the fit's minimum, that the intervals agree with the Wald intervals where the likelihood is near a parabola, and that the integrator's error is negligible; keeps this separate from validation. | none, or mixed with validation | some checks | all three, each with its number |
+| Validation | Checks that the counts vary as much as the Poisson model says (Pearson statistic near 1) in both windows, and says what a value far from 1 would mean. | absent | numbers without interpretation | both statistics, interpreted against the noise model |
+| Uncertainty and sensitivity | Reports the coverage of both interval kinds over simulated data sets, shows the Wald interval failing on the early ridge, re-checks the verdict with overdispersed counts and reports both the verdict and the lost coverage. | absent | coverage or the re-check, not both | all of them, with what the twenty data sets do and do not sample |
+| Claims and limits | Every claim has its evidence; the validity range (80 days of daily counts, Poisson noise, known N and initial infected, 95% intervals) is stated; nothing is claimed for other models, time-varying reporting or real data. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+
+## Pilot
+
+Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+
+* one learner who has finished the scientific-computing course's units on convergence (31) and on uncertainty (37) and the epidemic guided project, and has not seen this case
+* the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
+* an instructor scores the finished report with the rubric, blind to the time data
+* a transfer task afterwards on an unseen problem (a logistic growth model with an unknown carrying capacity, observed before and after the bend): does the learner profile each parameter, distinguish open from wide intervals, and check coverage before trusting them?
+* decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or uncertainty, the scaffolding is revised
+
+## Commands
+
+```
+tutor start ident 1 work/m1        # milestone 1: the stage-1 holes
+tutor explain ident work/m1        # tests, findings, where to start
+tutor case check work/m1 1               # milestone 1's hidden acceptance tests
+tutor case start ident work/case      # milestones 2 and 3: all holes, study.jl, report.qmd
+tutor case check work/case 2
+tutor case check work/case 3             # acceptance, two clean runs of study(), the claim checker
+```

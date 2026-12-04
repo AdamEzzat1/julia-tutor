@@ -1,0 +1,392 @@
+# Holes for the ident project (the scicomp course's identifiability case,
+# docs/CASES.md), in teaching order.
+# stage: a hole is opened in every starter stage >= its stage. Stage 1 is
+# the model and its likelihood: the SIR right-hand side, one RK4 step, the
+# expected reported cases, the Poisson negative log-likelihood. Stage 2
+# opens everything: Nelder-Mead, the finite-difference Hessian, the profile
+# likelihood and its interval.
+# trivial: plausible-but-wrong bodies; `tutor holemap ident --check`
+#   requires each to make at least one test fail.
+
+project = "ident"
+package = "IdentKit"
+stages = [1, 2]
+
+[[hole]]
+id = "sir"
+stage = 1
+kc = "compartment-model"
+file = "src/IdentKit.jl"
+summary = "sir(u, beta, gamma): the SIR right-hand side for (S, I)"
+trivial = [
+  # recovery taken from S instead of I
+  """
+  inf = beta * u[1] * u[2]
+  return (-inf, inf - gamma * u[1])
+  """,
+  # infection proportional to I alone (mass action forgotten)
+  """
+  inf = beta * u[2]
+  return (-inf, inf - gamma * u[2])
+  """,
+  # the infection term's signs swapped
+  """
+  inf = beta * u[1] * u[2]
+  return (inf, -inf - gamma * u[2])
+  """,
+]
+
+[[hole]]
+id = "rk4_step"
+stage = 1
+kc = "runge-kutta-stages"
+file = "src/IdentKit.jl"
+summary = "rk4_step(f, u, h): one classical Runge-Kutta step"
+trivial = [
+  # Euler
+  """
+  k = f(u)
+  return (u[1] + h * k[1], u[2] + h * k[2])
+  """,
+  # equal weights
+  """
+  k1 = f(u)
+  k2 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+  k3 = f((u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2]))
+  k4 = f((u[1] + h * k3[1], u[2] + h * k3[2]))
+  return (u[1] + h / 4 * (k1[1] + k2[1] + k3[1] + k4[1]), u[2] + h / 4 * (k1[2] + k2[2] + k3[2] + k4[2]))
+  """,
+  # the third stage built from k1 instead of k2
+  """
+  k1 = f(u)
+  k2 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+  k3 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+  k4 = f((u[1] + h * k3[1], u[2] + h * k3[2]))
+  return (u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+          u[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]))
+  """,
+]
+
+[[hole]]
+id = "expected_cases"
+stage = 1
+kc = "observation-model"
+file = "src/IdentKit.jl"
+summary = "expected_cases(theta, ndays; m): reported new infections per day"
+trivial = [
+  # the infectious fraction reported instead of the day's new infections
+  """
+  beta, gamma, rho = to_natural(theta)
+  u = (1.0 - I0, I0)
+  mu = Vector{Float64}(undef, ndays)
+  for d in 1:ndays
+      for _ in 1:m
+          u = rk4_step(v -> sir(v, beta, gamma), u, 1.0 / m)
+      end
+      mu[d] = rho * POP * u[2]
+  end
+  return mu
+  """,
+  # one step per day whatever m is
+  """
+  beta, gamma, rho = to_natural(theta)
+  u = (1.0 - I0, I0)
+  mu = Vector{Float64}(undef, ndays)
+  for d in 1:ndays
+      s0 = u[1]
+      u = rk4_step(v -> sir(v, beta, gamma), u, 1.0)
+      mu[d] = rho * POP * (s0 - u[1])
+  end
+  return mu
+  """,
+  # the reporting fraction left out
+  """
+  beta, gamma, rho = to_natural(theta)
+  u = (1.0 - I0, I0)
+  mu = Vector{Float64}(undef, ndays)
+  for d in 1:ndays
+      s0 = u[1]
+      for _ in 1:m
+          u = rk4_step(v -> sir(v, beta, gamma), u, 1.0 / m)
+      end
+      mu[d] = POP * (s0 - u[1])
+  end
+  return mu
+  """,
+]
+
+[[hole]]
+id = "poisson_nll"
+stage = 1
+kc = "likelihood"
+file = "src/IdentKit.jl"
+summary = "poisson_nll(y, mu): the Poisson negative log-likelihood, Inf for impossible means"
+trivial = [
+  # the log-likelihood, not its negative
+  """
+  s = 0.0
+  for k in eachindex(y, mu)
+      (isfinite(mu[k]) && mu[k] > 0) || return Inf
+      s += y[k] * log(mu[k]) - mu[k]
+  end
+  return s
+  """,
+  # least squares instead of the Poisson likelihood
+  """
+  s = 0.0
+  for k in eachindex(y, mu)
+      (isfinite(mu[k]) && mu[k] > 0) || return Inf
+      s += (y[k] - mu[k])^2
+  end
+  return s
+  """,
+  # no guard: log of a negative mean throws, NaN passes through
+  """
+  s = 0.0
+  for k in eachindex(y, mu)
+      s += mu[k] - y[k] * log(mu[k])
+  end
+  return s
+  """,
+]
+
+[[hole]]
+id = "nelder_mead"
+stage = 2
+kc = "derivative-free-search"
+file = "src/IdentKit.jl"
+summary = "nelder_mead(f, x0; step, iters, tol): the Nelder-Mead simplex method"
+trivial = [
+  # no search at all
+  """
+  x = Vector{Float64}(x0)
+  return x, f(x), 0
+  """,
+  # the iteration cap ignored
+  """
+  n = length(x0)
+  X = [Vector{Float64}(x0) for _ in 1:n+1]
+  for i in 1:n
+      X[i+1][i] += step
+  end
+  F = [f(x) for x in X]
+  its = 0
+  while true
+      p = sortperm(F)
+      X = X[p]
+      F = F[p]
+      F[end] - F[1] <= tol * (abs(F[1]) + tol) && break
+      c = zeros(n)
+      for i in 1:n, j in 1:n
+          c[j] += X[i][j] / n
+      end
+      xw = X[end]
+      xr = c .+ (c .- xw)
+      fr = f(xr)
+      if fr < F[1]
+          xe = c .+ 2 .* (c .- xw)
+          fe = f(xe)
+          if fe < fr
+              X[end], F[end] = xe, fe
+          else
+              X[end], F[end] = xr, fr
+          end
+      elseif fr < F[n]
+          X[end], F[end] = xr, fr
+      else
+          xc = fr < F[end] ? c .+ (xr .- c) ./ 2 : c .+ (xw .- c) ./ 2
+          fc = f(xc)
+          if fc < min(fr, F[end])
+              X[end], F[end] = xc, fc
+          else
+              for i in 2:n+1
+                  X[i] = X[1] .+ (X[i] .- X[1]) ./ 2
+                  F[i] = f(X[i])
+              end
+          end
+      end
+      its += 1
+  end
+  k = argmin(F)
+  return X[k], F[k], its
+  """,
+  # reflection only (no expansion, contraction or shrink): the simplex
+  # cycles once the reflected point stops improving
+  """
+  n = length(x0)
+  X = [Vector{Float64}(x0) for _ in 1:n+1]
+  for i in 1:n
+      X[i+1][i] += step
+  end
+  F = [f(x) for x in X]
+  its = 0
+  for it in 1:iters
+      p = sortperm(F)
+      X = X[p]
+      F = F[p]
+      F[end] - F[1] <= tol * (abs(F[1]) + tol) && break
+      c = zeros(n)
+      for i in 1:n, j in 1:n
+          c[j] += X[i][j] / n
+      end
+      xr = c .+ (c .- X[end])
+      X[end], F[end] = xr, f(xr)
+      its = it
+  end
+  k = argmin(F)
+  return X[k], F[k], its
+  """,
+]
+
+[[hole]]
+id = "fd_hessian"
+stage = 2
+kc = "finite-differences"
+file = "src/IdentKit.jl"
+summary = "fd_hessian(f, x; h): the Hessian by central differences"
+trivial = [
+  # the diagonal only
+  """
+  n = length(x)
+  H = zeros(n, n)
+  f0 = f(x)
+  for i in 1:n
+      e = zeros(n)
+      e[i] = h
+      H[i, i] = (f(x .+ e) - 2 * f0 + f(x .- e)) / h^2
+  end
+  return H
+  """,
+  # the mixed differences divided by 2 h^2 instead of 4 h^2
+  """
+  n = length(x)
+  H = zeros(n, n)
+  f0 = f(x)
+  for i in 1:n
+      e = zeros(n)
+      e[i] = h
+      H[i, i] = (f(x .+ e) - 2 * f0 + f(x .- e)) / h^2
+      for j in 1:i-1
+          d = zeros(n)
+          d[j] = h
+          v = (f(x .+ e .+ d) - f(x .+ e .- d) - f(x .- e .+ d) + f(x .- e .- d)) / (2 * h^2)
+          H[i, j] = v
+          H[j, i] = v
+      end
+  end
+  return H
+  """,
+  # one-sided second differences: first-order accurate
+  """
+  n = length(x)
+  H = zeros(n, n)
+  f0 = f(x)
+  for i in 1:n
+      e = zeros(n)
+      e[i] = h
+      H[i, i] = (f(x .+ 2 .* e) - 2 * f(x .+ e) + f0) / h^2
+      for j in 1:i-1
+          d = zeros(n)
+          d[j] = h
+          v = (f(x .+ e .+ d) - f(x .+ e) - f(x .+ d) + f0) / h^2
+          H[i, j] = v
+          H[j, i] = v
+      end
+  end
+  return H
+  """,
+]
+
+[[hole]]
+id = "profile"
+stage = 2
+kc = "profile-likelihood"
+file = "src/IdentKit.jl"
+summary = "profile(f, xhat, i, grid): the minimum over the other coordinates at each grid value"
+trivial = [
+  # a slice, not a profile: the other coordinates held at xhat
+  """
+  map(grid) do a
+      x = Vector{Float64}(xhat)
+      x[i] = a
+      f(x)
+  end
+  """,
+  # coordinate i minimized too (it is not held at the grid value)
+  """
+  map(grid) do a
+      x = Vector{Float64}(xhat)
+      x[i] = a
+      minimize(f, x)[2]
+  end
+  """,
+  # the walk goes right only; the left part is never computed
+  """
+  n = length(xhat)
+  others = [j for j in 1:n if j != i]
+  vals = fill(Inf, length(grid))
+  k0 = argmin(abs.(grid .- xhat[i]))
+  z = xhat[others]
+  for k in k0:length(grid)
+      g(w) = (x = zeros(n); x[i] = grid[k]; x[others] = w; f(x))
+      z, vals[k] = minimize(g, z)
+  end
+  return vals
+  """,
+]
+
+[[hole]]
+id = "profile_interval"
+stage = 2
+kc = "profile-likelihood"
+file = "src/IdentKit.jl"
+summary = "profile_interval(grid, vals, fmin; threshold): where the profile crosses the threshold, by signed-root interpolation"
+trivial = [
+  # the values interpolated instead of their roots
+  """
+  k0 = argmin(vals)
+  lo, hi = -Inf, Inf
+  for k in k0:-1:2
+      b = vals[k-1] - fmin
+      if b > threshold
+          a = vals[k] - fmin
+          lo = grid[k] + (threshold - a) / (b - a) * (grid[k-1] - grid[k])
+          break
+      end
+  end
+  for k in k0:length(grid)-1
+      b = vals[k+1] - fmin
+      if b > threshold
+          a = vals[k] - fmin
+          hi = grid[k] + (threshold - a) / (b - a) * (grid[k+1] - grid[k])
+          break
+      end
+  end
+  return lo, hi
+  """,
+  # the last grid point inside, no interpolation
+  """
+  inside = [grid[k] for k in eachindex(grid) if vals[k] - fmin <= threshold]
+  return first(inside), last(inside)
+  """,
+  # an open side reported as the end of the grid instead of infinity
+  """
+  k0 = argmin(vals)
+  t = sqrt(threshold)
+  r(k) = sqrt(max(vals[k] - fmin, 0.0))
+  lo, hi = first(grid), last(grid)
+  for k in k0:-1:2
+      if vals[k-1] - fmin > threshold
+          lo = grid[k] + (t - r(k)) / (r(k - 1) - r(k)) * (grid[k-1] - grid[k])
+          break
+      end
+  end
+  for k in k0:length(grid)-1
+      if vals[k+1] - fmin > threshold
+          hi = grid[k] + (t - r(k)) / (r(k + 1) - r(k)) * (grid[k+1] - grid[k])
+          break
+      end
+  end
+  return lo, hi
+  """,
+]

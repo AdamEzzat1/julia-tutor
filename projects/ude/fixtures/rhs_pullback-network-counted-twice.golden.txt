@@ -1,0 +1,31 @@
+== tutor explain: ude, stage 1 ==
+
+Start here: hole `rhs_pullback` at src/UdeKit.jl:229
+  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: reverse-mode.
+
+Tests: 6/8 testsets pass
+  FAIL rhs_pullback!: both models against central differences  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]
+       test/runtests.jl:116 FAIL isapprox(gw, cdiff(Fw, w, 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([…
+  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]
+       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. rhs_pullback       1.0   implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229
+  2. network_pullback   0.82  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:129
+  3. rhs                0.82  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:207
+  4. network            0.63  implemented  failing-deps=2 passing-deps=3  src/UdeKit.jl:101
+  5. rk4_step           0.5   implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:245
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations adam(quadratic, 10 steps): 14  (reference 14)
+  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)
+  allocations network(57 weights): 0  (reference 0)
+  allocations network_pullback!(57 weights): 0  (reference 0)
+  allocations rhs(UDE): 0  (reference 0)
+  allocations rhs_pullback!(UDE): 0  (reference 0)
+  allocations rk4_step(UDE): 0  (reference 0)
+  JET: not used by this project's measurements

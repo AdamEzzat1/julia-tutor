@@ -1,0 +1,34 @@
+== tutor explain: ude, stage 1 ==
+
+Start here: hole `rhs` at src/UdeKit.jl:207
+  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: known-plus-learned.
+
+Tests: 5/8 testsets pass
+  FAIL rhs: known terms plus the network, by model  [2 failed, 0 errored; depends on: network, rhs]
+       test/runtests.jl:95 FAIL isapprox(r[1], 3.1; rtol = 4 * EPS) && isapprox(r[2], -5.65; rtol = 4 * EPS)
+       test/runtests.jl:102 FAIL rhs(UDE(LVP.alpha, LVP.gamma), zeros(NWEIGHTS), (2.0, 3.0)) == (LVP.alpha * 2.0, -(LVP.gamma) * 3.0)  evaluated: (2.6, -3.6) == (2.6, -5.4)
+  FAIL rhs_pullback!: both models against central differences  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback]
+       test/runtests.jl:115 FAIL isapprox(collect(ub), cdiff(Fu, [u...], 1.0e-5); atol = 1.0e-7)  evaluated: isapprox([-6.5413179, 1.4397574], [-7.8461344, 2.7445738]; atol = 1.0e-7)
+  FAIL loss_and_gradient: zero on its own trajectory, exact gradient  [1 failed, 0 errored; depends on: network, network_pullback, rhs, rhs_pullback, rk4_step]
+       test/runtests.jl:169 FAIL isapprox(g, cdiff(F, w, 1.0e-6); atol = 1.0e-6 * maximum(abs, g))  evaluated: isapprox([…
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. rhs                1.0   implemented  failing-deps=3 passing-deps=0  src/UdeKit.jl:207
+  2. rhs_pullback       0.82  implemented  failing-deps=2 passing-deps=0  src/UdeKit.jl:229
+  3. network            0.77  implemented  failing-deps=3 passing-deps=2  src/UdeKit.jl:101
+  4. network_pullback   0.67  implemented  failing-deps=2 passing-deps=1  src/UdeKit.jl:129
+  5. rk4_step           0.41  implemented  failing-deps=1 passing-deps=1  src/UdeKit.jl:243
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations adam(quadratic, 10 steps): 14  (reference 14)
+  allocations loss_and_gradient(UDE, 5 observations, every 5): 2  (reference 2)
+  allocations network(57 weights): 0  (reference 0)
+  allocations network_pullback!(57 weights): 0  (reference 0)
+  allocations rhs(UDE): 0  (reference 0)
+  allocations rhs_pullback!(UDE): 0  (reference 0)
+  allocations rk4_step(UDE): 0  (reference 0)
+  JET: not used by this project's measurements
