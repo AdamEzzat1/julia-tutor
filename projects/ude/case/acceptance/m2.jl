@@ -98,17 +98,29 @@ end
 end
 
 @testset "bfgs-other-problems" begin
-    # A rotated quadratic (not diagonal), condition 400: BFGS reaches the
-    # minimum; measured gradient 9e-13 at 15 iterations, where it stays
-    # (rounding in A w - b, entries of size 20 * 5). Bound 1e-9 in 100
-    # iterations.
-    th = 0.6
-    Q = [cos(th) -sin(th); sin(th) cos(th)]
-    A = Q * [20.0 0; 0 0.05] * Q'
+    # A rotated quadratic (not diagonal), condition 400, written as
+    # L = d'A d / 2 with d = w - ws so that L at the minimum is exactly 0.
+    # (Written as w'A w / 2 - b'w, L* is about -40: rounding in L, about
+    # 1e-14, then hides any decrease once the gradient is below about
+    # sqrt(2 * 20 * eps * 40) = 6e-7, and where the line search stops
+    # depends on the platform's rounding: measured 9e-9 to 2e-6.) Plain
+    # loops, no BLAS. Measured: w == ws exactly in 14-15 iterations, with
+    # plain and with fused multiply-adds. Bound 1e-9 (rounding in d is
+    # eps * |ws|, about 1e-14; |ws| is about 37); gradient descent with the
+    # same line search is still at 0.43 of its starting error after 100
+    # iterations (measured).
+    c, s = cos(0.6), sin(0.6)
+    A = [20c^2 + 0.05s^2  (20 - 0.05)c * s; (20 - 0.05)c * s  20s^2 + 0.05c^2]
     b = [1.0, -2.0]
-    quad(w) = (0.5 * (w' * A * w) - b' * w, A * w - b)
+    det = A[1, 1] * A[2, 2] - A[1, 2] * A[2, 1]
+    ws = [(A[2, 2] * b[1] - A[1, 2] * b[2]) / det, (A[1, 1] * b[2] - A[2, 1] * b[1]) / det]
+    function quad(w)
+        d1, d2 = w[1] - ws[1], w[2] - ws[2]
+        g = [A[1, 1] * d1 + A[1, 2] * d2, A[2, 1] * d1 + A[2, 2] * d2]
+        return 0.5 * (d1 * g[1] + d2 * g[2]), g
+    end
     w, L, its = bfgs(quad, [5.0, 5.0]; iters = 100)
-    @test maximum(abs.(A * w - b)) < 1e-9
+    @test maximum(abs.(w .- ws)) < 1e-9 * max(1.0, maximum(abs.(ws)))
     # Rosenbrock from (2, 2): minimum (1, 1). Bound 1e-6, 200 iterations
     # (measured: 51 iterations to the exact minimum, 2e-15 after 50).
     rosen(w) = ((1 - w[1])^2 + 100 * (w[2] - w[1]^2)^2,

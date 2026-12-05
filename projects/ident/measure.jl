@@ -54,7 +54,9 @@ function measure_allocs(g)
     end
 end
 
-const MU = expected_cases(TH, 8)
+# Fixed means for poisson_nll (not expected_cases(TH, 8): that is a hole,
+# and calling it here would stop the whole script on a starter).
+const MU = [2.9, 5.2, 8.1, 11.8, 17.6, 24.9, 32.7, 40.6]
 allocs = Dict{String,Any}()
 allocs["sir"] = measure_allocs(() -> sir(U, 0.45, 0.17))
 allocs["rk4_step(sir)"] = measure_allocs(() -> rk4_step(f, U, 0.125))

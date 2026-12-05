@@ -416,6 +416,25 @@ if !FAST
         # explain output contains no absolute paths of the student's machine
         @test !occursin(replace(dir, '\\' => '/'), replace(txt, '\\' => '/'))
     end
+
+    # Every project's measure.jl must finish on the stage-1 starter, where
+    # most holes still throw: an unfinished hole is reported per measurement,
+    # never by losing the whole report (a top-level call to a hole did that).
+    @testset "measure.jl finishes on every stage-1 starter" begin
+        for name in sort(readdir(joinpath(ROOT, "projects")))
+            pdir = joinpath(ROOT, "projects", name)
+            isfile(joinpath(pdir, "measure.jl")) && isfile(joinpath(pdir, "holes.toml")) || continue
+            p = Scaffold.load_project(pdir)
+            dir = joinpath(mktempdir(), "work")
+            for (rel, s) in Scaffold.starter_files(p, 1)
+                mkpath(dirname(joinpath(dir, rel)))
+                write(joinpath(dir, rel), s)
+            end
+            d = Explain.measure(p, dir)
+            @test (name, get(d, "error", "")) == (name, "")
+            @test haskey(d, "allocations")
+        end
+    end
 end
 
 include("course_tests.jl")
