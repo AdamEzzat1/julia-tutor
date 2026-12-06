@@ -90,7 +90,7 @@ report = true
 # rtol says why in `why`.
 
 [report]
-tolerance = "deterministic study: half a unit in the last written digit, nothing more"
+tolerance = "the study is deterministic"
 
 [[claim]]
 id = "eccentricity"
@@ -385,7 +385,7 @@ levels = ["absent", "stated without the robustness re-check", "stated, re-checke
 
 [[rubric]]
 step = "report"
-criterion = "Every claim has its evidence; limitations and the validity range are stated; nothing is extrapolated beyond the tested range. Length, code volume and the number of plots earn nothing."
+criterion = "Every claim has its evidence; limitations and the validity range are stated; nothing is extrapolated beyond the tested range."
 levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
 
 [pilot]

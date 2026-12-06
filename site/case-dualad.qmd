@@ -1,7 +1,9 @@
 ---
-title: "Case: Exact derivatives: write dual numbers, then decide whether central differences are good enough"
-subtitle: "A scientific case project in the core course. Generated from projects/dualad/case/case.toml by `tutor case site`; do not edit."
+title: "Exact derivatives: write dual numbers, then decide whether central differences are good enough"
+subtitle: "A case project in the Core Julia course"
 ---
+
+<!-- Generated from projects/dualad/case/case.toml by `tutor case site`; do not edit. -->
 
 ::: {.callout-note}
 This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
@@ -15,14 +17,14 @@ An optimiser's stopping test needs f'(x) for f(x) = exp(x) sin(x) at 101 equally
 
 * **Quantity of interest:** The largest relative error of f' over the 101 points, for each method.
 * **Required accuracy:** Only the order of magnitude decides the question: an error below the 1e-12 budget passes, and a method that misses it by a factor of ten or more fails. Two significant digits of the largest error are enough.
-* **Steps of the method this case stresses:** Method choice, Verification. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Steps of the method this case stresses:** Method choice, Verification. The report has one section for each of the eight steps.
 * **Estimate first:** Before you run anything, estimate the largest relative error central differences can reach at their best step. Use the error model: truncation h^2 |f'''| / 6, rounding about eps |f| / h. Write the estimate in the report with an {estimate:cd_err} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> cd_err <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
 
 ## Data
 
 Kind: exact solutions. No dataset. The ground truth is analytic: f'(x) = exp(x) (sin x + cos x), evaluated in 256-bit BigFloat at each Float64 point, so its own error is far below Float64's eps. Polynomials with small integer coefficients at dyadic points give derivatives that Float64 computes exactly. Nothing is random and nothing is downloaded.
 
-Difficulties built in on purpose, each tied to a knowledge component:
+Traps built in on purpose, each tagged with the skill it tests:
 
 * The smallest error at a single point is luck: rounding errors can cancel, giving an error ten times smaller than at the neighbouring steps (5.9e-13 at h = 2^-17 against 4.5e-12 on both sides, at x = 0.7). The best step has to be judged over all the points. (`finite-difference-error`)
 * The error curve of a central difference has two branches: slope 2 where truncation dominates and slope -1 where rounding does. A fit range that crosses the bend measures neither. (`convergence-order-fit`)
@@ -40,7 +42,7 @@ Difficulties built in on purpose, each tied to a knowledge component:
 Checked by software, deterministically, in the sandbox on your machine:
 
 * each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
-* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study: half a unit in the last written digit, nothing more);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (the study is deterministic, so there is no other tolerance);
 * the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
 
 **Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
@@ -54,7 +56,7 @@ Required evidence:
 * the conclusion re-checked under a perturbed assumption, and whether it holds: `robust_x_lo`, `robust_cd_err`, `robust_choice`, `robust_holds` (in one paragraph)
 * the range where the conclusion was tested: `valid_x_min`, `valid_x_max` (in one paragraph)
 
-Robustness: the points lie in [0.5, 1], near the origin is re-checked under the same interval moved by 96 pi (48 periods of sin): the function has the same shape, but |x| is about 300; the report says whether the conclusion still holds.
+Robustness check. Baseline: the points lie in [0.5, 1], near the origin. Changed to: the same interval moved by 96 pi (48 periods of sin): the function has the same shape, but |x| is about 300. The report says whether the conclusion still holds.
 
 | claim | section | what it is |
 |---|---|---|
@@ -95,8 +97,8 @@ Robustness: the points lie in [0.5, 1], near the origin is re-checked under the 
 
 ## Discussion questions
 
-1. Before measuring: if you halve the step of a central difference where truncation dominates, by what factor does the error change? Where rounding dominates? *(prediction (measured; it will be graded as a prediction once predictions exist))*
-2. After 3 Newton steps for sqrt(2), is the derivative of the iteration more or less accurate, relatively, than its value? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+1. Before measuring: if you halve the step of a central difference where truncation dominates, by what factor does the error change? Where rounding dominates? *(prediction: answer it before you measure)*
+2. After 3 Newton steps for sqrt(2), is the derivative of the iteration more or less accurate, relatively, than its value? *(prediction: answer it before you measure)*
 3. Your dual derivative is accurate to rounding. Does that make it correct for a function computed by an iteration that stops early? What did your validation measure? *(for discussion, judged with the rubric)*
 4. The step rule cbrt(eps) max(1, |x|) failed on the moved interval. What would a correct step rule need to know about f, and why does a dual number need none of it? *(for discussion, judged with the rubric)*
 5. When would central differences still be the right choice (code you cannot change, functions without a Dual method, a black box)? *(for discussion, judged with the rubric)*
@@ -115,17 +117,21 @@ For self-assessment, peer review or an instructor. It rewards supported claims; 
 | Verification | Shows the code is right: exact arithmetic on a polynomial, both branches of the error model with their fit ranges, the best step against the model; keeps this separate from validation. | none, or mixed with validation | some checks, ranges not stated | all of them, each with its range and the theoretical value |
 | Validation | Tests whether the derivative of the code is the derivative wanted, on an iteration that has not converged, and says what it shows. | absent | numbers without interpretation | the gap between code and mathematics is identified and its consequence stated |
 | Uncertainty and sensitivity | States the spread of the error over the points and whether the conclusion survives the moved interval, and explains why the step rule fails there. | absent | stated without the robustness re-check | stated, re-checked, and the failure of the step rule explained |
-| Claims and limits | Every claim has its evidence; limitations and the validity range are stated; nothing is claimed for other functions or for reverse mode. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+| Claims and limits | Every claim has its evidence; limitations and the validity range are stated; nothing is claimed for other functions or for reverse mode. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
 
 ## Pilot
 
-Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+Status: **not run**. No learner has worked through this case yet.
+
+<details><summary>What the pilot needs</summary>
 
 * one learner who has finished the core course's units on types, dispatch and generic programming and has not seen this case
 * the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
 * an instructor scores the finished report with the rubric, blind to the time data
 * a transfer task afterwards on an unseen problem (the derivative of a function computed by a fixed-point iteration): does the learner verify before trusting, and separate the derivative of the code from the derivative of the mathematics?
 * decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for verification or validation, the scaffolding is revised
+
+</details>
 
 ## Commands
 

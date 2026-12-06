@@ -1,7 +1,9 @@
 ---
-title: "Case: Identifiability: which epidemic parameters can case counts determine?"
-subtitle: "A scientific case project in the scicomp course. Generated from projects/ident/case/case.toml by `tutor case site`; do not edit."
+title: "Identifiability: which epidemic parameters can case counts determine?"
+subtitle: "A case project in the Scientific computing course"
 ---
+
+<!-- Generated from projects/ident/case/case.toml by `tutor case site`; do not edit. -->
 
 ::: {.callout-note}
 This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
@@ -15,14 +17,14 @@ A town of 10 000 people reports its new cases every day. Ten people are infectio
 
 * **Quantity of interest:** For each of beta, gamma and rho, from the 80-day and the 12-day counts: the maximum-likelihood estimate, the 95% profile-likelihood interval (possibly open on one side), and whether the parameter is identified (a closed interval with upper over lower bound at most 2).
 * **Required accuracy:** An interval is reported to two digits and an estimate to three. A parameter is identified when its interval is closed and spans at most a factor of 2; the answer is the number identified in each window. Coverage is a count out of twenty data sets.
-* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has one section for each of the eight steps.
 * **Estimate first:** Before fitting anything, estimate the total number of cases reported over the 80 days, from the true rates and the final-size relation z = 1 - exp(-R0 z) for the fraction z of the town ever infected (R0 = beta / gamma). Write it in the report with an {estimate:n_reported} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> n_reported <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
 
 ## Data
 
 Kind: simulated, with the generator and the true parameters given. The data are simulated: SIR with beta = 0.45, gamma = 0.17 per day and a reporting fraction rho = 0.3, from S = 0.999 and I = 0.001 on day 0, integrated by RK4 with 8 steps a day; the expected reported cases on day d are rho times 10 000 times the drop in S over that day. The counts are Poisson draws around those means, from StableRNG(2026). Twenty more data sets, for the coverage check, use StableRNG(1001) to StableRNG(1020). The robustness check draws overdispersed counts (each day's mean multiplied by a Gamma(5, 1/5) factor first) from the same seeds, shifted by 5000 for the coverage sets. Nothing is downloaded.
 
-Difficulties built in on purpose, each tied to a knowledge component:
+Traps built in on purpose, each tagged with the skill it tests:
 
 * While the epidemic is growing and S is still near 1, the cases grow like exp((beta - gamma) t) with a size set by rho beta. Data from that phase determine the growth rate and that product, not beta, gamma and rho one by one: many triples fit equally well, and a fit returns one of them with no warning. (`structural-identifiability`)
 * An interval from the Hessian at the best fit (a Wald interval) assumes the log-likelihood is a parabola. On a ridge it is not, and the Wald interval can be finite, narrow and wrong while the profile likelihood is flat to the edge of the range. (`profile-likelihood`)
@@ -40,7 +42,7 @@ Difficulties built in on purpose, each tied to a knowledge component:
 Checked by software, deterministically, in the sandbox on your machine:
 
 * each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
-* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (the study is deterministic: every random number comes from a seeded StableRNG, so there is no other tolerance);
 * the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
 
 **Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
@@ -57,7 +59,7 @@ Required evidence:
 * the verdict re-checked with overdispersed counts, the dispersion that reveals them, the coverage, and whether the verdict holds: `robust_k`, `robust_pearson`, `robust_ident`, `robust_truth_in`, `robust_cover`, `robust_holds` (in one paragraph)
 * the range where the conclusion was tested: `valid_t_max`, `valid_level` (in one paragraph)
 
-Robustness: the counts are Poisson around the model's mean is re-checked under overdispersed counts: each day's mean multiplied by a Gamma(5, 1/5) factor before the Poisson draw (variance mu + mu^2 / 5), fitted with the same Poisson likelihood; the report says whether the conclusion still holds.
+Robustness check. Baseline: the counts are Poisson around the model's mean. Changed to: overdispersed counts: each day's mean multiplied by a Gamma(5, 1/5) factor before the Poisson draw (variance mu + mu^2 / 5), fitted with the same Poisson likelihood. The report says whether the conclusion still holds.
 
 | claim | section | what it is |
 |---|---|---|
@@ -110,10 +112,10 @@ Robustness: the counts are Poisson around the model's mean is re-checked under o
 
 ## Discussion questions
 
-1. Before fitting the first twelve days: which of beta, gamma and rho do you expect them to determine, and which combination of them? *(prediction (measured; it will be graded as a prediction once predictions exist))*
-2. Before computing it: will gamma's Wald interval from the twelve days be wider or narrower than its profile interval? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+1. Before fitting the first twelve days: which of beta, gamma and rho do you expect them to determine, and which combination of them? *(prediction: answer it before you measure)*
+2. Before computing it: will gamma's Wald interval from the twelve days be wider or narrower than its profile interval? *(prediction: answer it before you measure)*
 3. The twelve-day fit returns definite numbers for beta, gamma and rho. What in the fit's own output, without the profiles, could have warned you that they mean nothing? *(for discussion, judged with the rubric)*
-4. Before running the coverage check: out of twenty data sets, how many 95% intervals for gamma do you expect to contain the truth, and how far from that would surprise you? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+4. Before running the coverage check: out of twenty data sets, how many 95% intervals for gamma do you expect to contain the truth, and how far from that would surprise you? *(prediction: answer it before you measure)*
 5. With overdispersed counts the parameters are still identified, yet most intervals miss the truth. Is that a failure of identifiability, of the noise model, or of both? What would you change to get calibrated intervals? *(for discussion, judged with the rubric)*
 6. An epidemiologist says early data are worthless for estimating the recovery rate. Using your profiles, say what early data are worth, and what extra information would make gamma identifiable from them. *(for discussion, judged with the rubric)*
 
@@ -130,17 +132,21 @@ For self-assessment, peer review or an instructor. It rewards supported claims; 
 | Verification | Shows the profiles reach the fit's minimum, that the intervals agree with the Wald intervals where the likelihood is near a parabola, and that the integrator's error is negligible; keeps this separate from validation. | none, or mixed with validation | some checks | all three, each with its number |
 | Validation | Checks that the counts vary as much as the Poisson model says (Pearson statistic near 1) in both windows, and says what a value far from 1 would mean. | absent | numbers without interpretation | both statistics, interpreted against the noise model |
 | Uncertainty and sensitivity | Reports the coverage of both interval kinds over simulated data sets, shows the Wald interval failing on the early ridge, re-checks the verdict with overdispersed counts and reports both the verdict and the lost coverage. | absent | coverage or the re-check, not both | all of them, with what the twenty data sets do and do not sample |
-| Claims and limits | Every claim has its evidence; the validity range (80 days of daily counts, Poisson noise, known N and initial infected, 95% intervals) is stated; nothing is claimed for other models, time-varying reporting or real data. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+| Claims and limits | Every claim has its evidence; the validity range (80 days of daily counts, Poisson noise, known N and initial infected, 95% intervals) is stated; nothing is claimed for other models, time-varying reporting or real data. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
 
 ## Pilot
 
-Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+Status: **not run**. No learner has worked through this case yet.
+
+<details><summary>What the pilot needs</summary>
 
 * one learner who has finished the scientific-computing course's units on convergence (31) and on uncertainty (37) and the epidemic guided project, and has not seen this case
 * the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
 * an instructor scores the finished report with the rubric, blind to the time data
 * a transfer task afterwards on an unseen problem (a logistic growth model with an unknown carrying capacity, observed before and after the bend): does the learner profile each parameter, distinguish open from wide intervals, and check coverage before trusting them?
 * decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or uncertainty, the scaffolding is revised
+
+</details>
 
 ## Commands
 

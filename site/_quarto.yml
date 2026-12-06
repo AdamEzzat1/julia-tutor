@@ -66,7 +66,7 @@ website:
         href: "https://github.com/AdamEzzat1/julia-tutor"
         aria-label: "Source on GitHub"
   page-footer:
-    left: "julia-tutor · rule-based, deterministic, no LLM in the feedback loop"
+    left: "julia-tutor · Not affiliated with the Julia project. Built with Quarto and React."
     right: "Not affiliated with the Julia project. Built with Quarto and React."
 
 format:

@@ -1,7 +1,9 @@
 ---
-title: "Case: Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters"
-subtitle: "A scientific case project in the scicomp course. Generated from projects/poisson/case/case.toml by `tutor case site`; do not edit."
+title: "Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters"
+subtitle: "A case project in the Scientific computing course"
 ---
+
+<!-- Generated from projects/poisson/case/case.toml by `tutor case site`; do not edit. -->
 
 ::: {.callout-note}
 This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
@@ -15,14 +17,14 @@ Write the five-point operator without forming the matrix, a banded Cholesky fact
 
 * **Quantity of interest:** For each solver and each grid: the operations (by the given cost model) to reach an algebraic error at most 0.1 times the discretization error, and the iterations for the iterative ones. Derived: the cheapest solver at the coarsest and finest grid, the first grid where CG and where PCG need fewer operations than Cholesky, and the growth exponents of the operations in N fitted on N = 63 to 255.
 * **Required accuracy:** Operation counts and iterations are integers and are exact (no stopping decision lies within 0.3% of its threshold). The growth exponents are fitted on three grids and quoted to two digits; they describe this range of N, not the limit N to infinity.
-* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has one section for each of the eight steps.
 * **Estimate first:** Before writing any solver, estimate the number of operations of the banded Cholesky factorization at N = 255: the matrix has n = N^2 unknowns and bandwidth p = N, and for each of the n columns the factorization updates a triangle of about p^2 / 2 entries of the band, two operations each. Write the estimate in the report with an {estimate:flops_chol_max} tag. Commit it before your first `tutor case check <dir> 2` (that check runs your study and shows its values): `tutor case estimate <dir> flops_chol_max <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
 
 ## Data
 
 Kind: manufactured, with the exact solution given. No data are measured. The test problem is u(x, y) = (x - x^2)(y - y^4), with f = -Δu computed exactly (mms_rhs, mms_exact in PoissonKit). It is zero on the boundary and its fourth y-derivative is not zero, so the stencil's O(h^2) error is visible; the x-part is quadratic and the stencil is exact on it. The robustness check uses twenty other manufactured solutions x^a (1 - x) y^b (1 - y), a = 1 to 4, b = 2 to 6 (poly_problem in study.jl). Work is counted by a fixed cost model (operations per unknown for each kernel, given in study.jl), never timed: the answer is the same on every machine.
 
-Difficulties built in on purpose, each tied to a knowledge component:
+Traps built in on purpose, each tagged with the skill it tests:
 
 * A test problem that is too simple hides bugs: sin(pi x) sin(2 pi y) is an eigenvector of the five-point matrix, so CG solves it in one iteration whatever the grid, and a convergence study on it says nothing about CG. The manufactured solution here is chosen to have no such structure. (`krylov-methods`)
 * Solving to machine precision wastes work: the discretization error at N = 255 is about 5e-7, so iterating until the residual is 1e-14 buys digits the model does not have. The stopping tolerance must be tied to h^2, and it must be checked that the tie is tight enough (h^2 alone is not). (`error-budget`)
@@ -39,7 +41,7 @@ Difficulties built in on purpose, each tied to a knowledge component:
 Checked by software, deterministically, in the sandbox on your machine:
 
 * each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
-* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study (no random numbers, no clock): half a unit in the last written digit, nothing more);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (the study is deterministic: no random numbers and no clock, so there is no other tolerance);
 * the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
 
 **Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
@@ -57,7 +59,7 @@ Required evidence:
 * the crossover with one and with twenty right-hand sides, and whether it holds: `cross_pcg_chol`, `robust_cross`, `robust_holds`, `kstar_max` (in one paragraph)
 * the range where the conclusion was tested: `valid_n_max`
 
-Robustness: one right-hand side per matrix, so the direct method pays for its factorization every time is re-checked under twenty right-hand sides sharing the matrix: Cholesky factors once and solves twenty times; PCG solves twenty times from zero; the report says whether the conclusion still holds.
+Robustness check. Baseline: one right-hand side per matrix, so the direct method pays for its factorization every time. Changed to: twenty right-hand sides sharing the matrix: Cholesky factors once and solves twenty times; PCG solves twenty times from zero. The report says whether the conclusion still holds.
 
 | claim | section | what it is |
 |---|---|---|
@@ -104,8 +106,8 @@ Robustness: one right-hand side per matrix, so the direct method pays for its fa
 
 ## Discussion questions
 
-1. Before running the sweep: CG's iterations grow like the square root of the condition number, which grows like 1/h^2. What exponent of N do you expect for CG's operations? *(prediction (measured; it will be graded as a prediction once predictions exist))*
-2. Before running it: with twenty right-hand sides, at which grid do you expect PCG to start beating Cholesky? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+1. Before running the sweep: CG's iterations grow like the square root of the condition number, which grows like 1/h^2. What exponent of N do you expect for CG's operations? *(prediction: answer it before you measure)*
+2. Before running it: with twenty right-hand sides, at which grid do you expect PCG to start beating Cholesky? *(prediction: answer it before you measure)*
 3. The operation counts favour PCG from the coarsest grid on. A colleague times both on their laptop at N = 31 and finds Cholesky faster. Who is wrong? What does the cost model leave out, and how would you decide which to trust for N = 255? *(for discussion, judged with the rubric)*
 4. Your stopping rule ties the tolerance to h^2. Why is that the right shape, and what would go wrong at N = 255 with a fixed tolerance of 1e-6? With 1e-14? *(for discussion, judged with the rubric)*
 5. A sparse direct solver with a nested-dissection ordering factors this matrix in about N^3 operations instead of N^4. Which of your conclusions would change, and which would not? *(for discussion, judged with the rubric)*
@@ -123,17 +125,21 @@ For self-assessment, peer review or an instructor. It rewards supported claims; 
 | Verification | Shows the discretization error's order, that every iterative solution meets the target, that the looser rule does not, that Cholesky's residual is at rounding level, and why the eigenvector test problem was avoided; keeps this separate from validation. | none, or mixed with validation | some checks | all, each with its number |
 | Validation | Compares the iteration counts' growth with theory (CG: N; SSOR with the right omega: N^1/2) and explains the gap, and shows what omega does. | absent | the counts without theory | counts against theory, with the pre-asymptotic gap and omega's effect explained |
 | Uncertainty and sensitivity | Re-checks the answer with twenty right-hand sides, reports whether the crossover holds and the break-even number of right-hand sides, and says what the cost model and the fit range leave uncertain. | absent | the re-check without its meaning | re-check, break-even and the model's limits |
-| Claims and limits | Every claim has its evidence; the validity range (this equation, the unit square, these three algorithms as written, N up to 255, operations not time) is stated; nothing is claimed for other PDEs, sparse direct solvers or wall-clock time. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+| Claims and limits | Every claim has its evidence; the validity range (this equation, the unit square, these three algorithms as written, N up to 255, operations not time) is stated; nothing is claimed for other PDEs, sparse direct solvers or wall-clock time. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
 
 ## Pilot
 
-Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+Status: **not run**. No learner has worked through this case yet.
+
+<details><summary>What the pilot needs</summary>
 
 * one learner who has finished the scientific-computing course's units on convergence, dense linear algebra, sparse and iterative methods and PDE discretization (31 to 34), and has not seen this case
 * the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
 * an instructor scores the finished report with the rubric, blind to the time data
 * a transfer task afterwards on an unseen problem (the 1D-in-time heat equation with implicit steps on the same grid): does the learner tie the solver tolerance to the discretization error and compare solvers by a stated cost model?
 * decision rule: if the learner cannot finish milestone 2 in two sessions with this little scaffolding, or the rubric score on the transfer task is at the lowest level for method or verification, the scaffolding is revised (for example, by giving the sweep's structure)
+
+</details>
 
 ## Commands
 

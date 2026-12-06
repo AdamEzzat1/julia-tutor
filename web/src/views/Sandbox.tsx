@@ -30,7 +30,7 @@ export function SandboxView() {
         <div className="jt-toolbar">
           <div>
             <div className="jt-eyebrow">Sandbox</div>
-            <h3 style={{ marginTop: "0.2rem" }}>Try anything</h3>
+            <h3 style={{ marginTop: "0.2rem" }}>Run Julia code</h3>
           </div>
           <label className="jt-small jt-row" style={{ gap: "0.4rem" }}>
             Environment

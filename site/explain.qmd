@@ -1,6 +1,6 @@
 ---
-title: "Explain, on real bugs"
-subtitle: "Seven buggy student versions of the symdiff project, one misconception each, with the exact report `tutor explain` produces."
+title: "Explain, on seven planted bugs"
+subtitle: "Seven buggy versions of the symdiff project, written to show one misconception each, with the exact report `tutor explain` produces."
 ---
 
 ::: {.jt-mount data-view="explain"}

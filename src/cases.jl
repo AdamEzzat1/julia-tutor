@@ -959,7 +959,7 @@ function brief_markdown(c::Case; rubric::Bool = true, heading::Int = 2)
     println(io, "* **Quantity of interest:** ", oneline(c.qoi))
     println(io, "* **Required accuracy:** ", oneline(c.accuracy))
     println(io, "* **Steps of the method this case stresses:** ", join([step_title(s) for s in c.emphasised], ", "),
-            ". The report has a section for each of the eight: ", join([t for (_, t) in METHOD_STEPS], ", "), ".")
+            ". The report has one section for each of the eight steps.")
     println(io, "* **Estimate first:** ", oneline(c.estimate), " Commit it before your first `tutor case check <dir> ",
             report_milestone(c), "` (that check runs your study and shows its values): `tutor case estimate <dir> ",
             isempty(c.estimates) ? "<id>" : first(c.estimates).id,
@@ -968,7 +968,7 @@ function brief_markdown(c::Case; rubric::Bool = true, heading::Int = 2)
     println(io, "Kind: ", get(c.data, "kind", ""), ". ", oneline(get(c.data, "description", "")), "\n")
     diffs = get(c.data, "difficulty", Any[])
     if !isempty(diffs)
-        println(io, "Difficulties built in on purpose, each tied to a knowledge component:\n")
+        println(io, "Traps built in on purpose, each tagged with the skill it tests:\n")
         for d in diffs
             println(io, "* ", oneline(d["what"]), " (`", d["kc"], "`)")
         end
@@ -984,7 +984,8 @@ function brief_markdown(c::Case; rubric::Bool = true, heading::Int = 2)
     println(io, "Checked by software, deterministically, in the sandbox on your machine:\n")
     println(io, "* each milestone's hidden acceptance tests (failures name the behaviour, never the test code);")
     println(io, "* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, ",
-            "to half a unit in the last digit you wrote (", c.tolerance, ");")
+            "to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (",
+            c.tolerance, ", so there is no other tolerance);")
     println(io, "* the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.\n")
     println(io, "**Not checked by any software: the quality of your scientific argument.** ",
             "No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.\n")
@@ -993,8 +994,8 @@ function brief_markdown(c::Case; rubric::Bool = true, heading::Int = 2)
         println(io, "* ", e.text, ": ", join(["`$x`" for x in e.claims], ", "), e.same_paragraph ? " (in one paragraph)" : "")
     end
     println(io)
-    println(io, "Robustness: ", oneline(get(c.robustness, "assumption", "")), " is re-checked under ",
-            oneline(get(c.robustness, "perturbed", "")), "; the report says whether the conclusion still holds.\n")
+    println(io, "Robustness check. Baseline: ", oneline(get(c.robustness, "assumption", "")), ". Changed to: ",
+            oneline(get(c.robustness, "perturbed", "")), ". The report says whether the conclusion still holds.\n")
     println(io, "| claim | section | what it is |")
     println(io, "|---|---|---|")
     for x in c.claims
@@ -1003,7 +1004,7 @@ function brief_markdown(c::Case; rubric::Bool = true, heading::Int = 2)
     println(io)
     println(io, "$h Discussion questions\n")
     for (i, q) in enumerate(c.discussion)
-        tag = get(q, "kind", "") == "prediction" ? "prediction (measured; it will be graded as a prediction once predictions exist)" :
+        tag = get(q, "kind", "") == "prediction" ? "prediction: answer it before you measure" :
               "for discussion, judged with the rubric"
         println(io, "$i. ", oneline(q["text"]), " *(", tag, ")*")
     end
@@ -1021,11 +1022,12 @@ function brief_markdown(c::Case; rubric::Bool = true, heading::Int = 2)
         println(io)
     end
     println(io, "$h Pilot\n")
-    println(io, "Status: **", get(c.pilot, "status", ""), "**. Nothing here is evidence that the case teaches well until it has run. It needs:\n")
+    println(io, "Status: **", get(c.pilot, "status", ""), "**. No learner has worked through this case yet.\n")
+    println(io, "<details><summary>What the pilot needs</summary>\n")
     for n in get(c.pilot, "needs", String[])
         println(io, "* ", oneline(n))
     end
-    println(io)
+    println(io, "\n</details>\n")
     println(io, "$h Commands\n")
     println(io, "```")
     println(io, "tutor start $(c.project) 1 work/m1        # milestone 1: the stage-1 holes")
@@ -1066,10 +1068,12 @@ site_page_path(c::Case) = normpath(joinpath(PROJECTS_DIR, "..", "site", "case-$(
 function site_page(c::Case)
     io = IOBuffer()
     println(io, "---")
-    println(io, "title: \"Case: ", replace(c.title, "\"" => "'"), "\"")
-    println(io, "subtitle: \"A scientific case project in the ", c.course, " course. Generated from projects/",
-            c.project, "/case/case.toml by `tutor case site`; do not edit.\"")
+    ctitle = Course.load_course_info(normpath(joinpath(PROJECTS_DIR, "..", "course", "courses", "$(c.course).toml"))).title
+    println(io, "title: \"", replace(c.title, "\"" => "'"), "\"")
+    println(io, "subtitle: \"A case project in the ", ctitle, " course\"")
     println(io, "---")
+    println(io)
+    println(io, "<!-- Generated from projects/", c.project, "/case/case.toml by `tutor case site`; do not edit. -->")
     println(io)
     println(io, "::: {.callout-note}")
     println(io, "This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, ",

@@ -45,7 +45,7 @@ export function ExplainView() {
             The reference solution with exactly one hole replaced by this body. Every other hole is correct,
             so the report below shows how explain isolates one misconception.
           </p>
-          <div className="jt-eyebrow" style={{ marginTop: "0.6rem" }}>The student's body for <code>{hole.id}</code></div>
+          <div className="jt-eyebrow" style={{ marginTop: "0.6rem" }}>The buggy body for <code>{hole.id}</code></div>
           <Code src={f.body} />
           <details>
             <summary className="jt-small" style={{ cursor: "pointer", color: "var(--jt-blue)" }}>
@@ -58,9 +58,9 @@ export function ExplainView() {
         <Report text={f.golden} title={`tutor explain ${project.name} · ${f.name}`} />
 
         <p className="jt-small jt-muted">
-          Reports are byte-for-byte the committed golden outputs. <code>tutor fixtures {project.name} --check</code> re-runs
+          Each report matches its saved expected output exactly. <code>tutor fixtures {project.name} --check</code> re-runs
           every fixture on the pinned Julia {data.julia} and fails on any difference. Measurements are single-threaded,
-          after warm-up; JET is opt-in and not part of the goldens.
+          after warm-up; the optional JET analysis is not included.
         </p>
       </div>
     </div>

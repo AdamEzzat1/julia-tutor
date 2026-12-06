@@ -192,9 +192,9 @@ function Overview({ c, progress, go }: { c: CourseInfo; progress: Progress; go: 
           <a href={landingHref(c.id)}>Outcomes, prerequisites and setup</a> · {estimateText(c)}
         </p>
         <p className="jt-muted" style={{ maxWidth: "50rem" }}>
-          Every example's output on this site was produced by running it on Julia {course.julia}; none is typed by
-          hand. Practice problems are graded by running your code in your own Julia against a hidden reference
-          solution: first on correctness, then on speed, memory, growth and type stability relative to that reference.
+          Practice problems are graded by running your code in your own Julia against a hidden reference solution:
+          correctness first, then speed, memory, growth and type stability. Your answers and progress are stored
+          only in this browser.
         </p>
       </section>
       <PredictionRates c={c} progress={progress} />
@@ -436,14 +436,14 @@ function PredictionRates({ c, progress }: { c: CourseInfo; progress: Progress })
   return (
     <section className="jt-panel jt-pad" aria-labelledby="jt-pred-rates">
       <div className="jt-eyebrow">Predict, then run</div>
-      <h3 id="jt-pred-rates" style={{ marginTop: "0.25rem" }}>Your predictions, by knowledge component</h3>
+      <h3 id="jt-pred-rates" style={{ marginTop: "0.25rem" }}>Your predictions, by skill</h3>
       <p className="jt-small" style={{ maxWidth: "50rem" }}>
         {total} examples in this course ask for a prediction before their output is shown. Each answer was read from
-        the recorded output, not written by hand. Only your first pick counts, and the record stays in this browser.
+        the recorded output, not written by hand. Only your first pick counts.
       </p>
       {rates.length === 0 ? <p className="jt-small jt-muted">No predictions committed yet.</p> : (
         <table className="jt-table jt-small">
-          <thead><tr><th scope="col">Knowledge component</th><th scope="col">Right before seeing the output</th></tr></thead>
+          <thead><tr><th scope="col">Skill</th><th scope="col">Right before seeing the output</th></tr></thead>
           <tbody>
             {rates.map((r) => <tr key={r.kc}><td><code>{r.kc}</code></td><td>{r.hits} of {r.total}</td></tr>)}
           </tbody>
@@ -465,11 +465,11 @@ function ChoiceRates({ c, progress }: { c: CourseInfo; progress: Progress }) {
   return (
     <section className="jt-panel jt-pad" aria-labelledby="jt-choice-rates">
       <div className="jt-eyebrow">Method-choice checkpoints</div>
-      <h3 id="jt-choice-rates" style={{ marginTop: "0.25rem" }}>Your method choices, by knowledge component</h3>
+      <h3 id="jt-choice-rates" style={{ marginTop: "0.25rem" }}>Your method choices, by skill</h3>
       <p className="jt-small" style={{ maxWidth: "50rem" }}>
         {total} examples in this course ask you to pick a method and give a reason before their measurements are shown.
         A choice is scored against the recorded counts: good if it is within the stated factor of the cheapest method
-        that meets the accuracy. Your reasons are not graded; they stay in this browser, next to the numbers.
+        that meets the accuracy. Your reasons are not graded; they are kept next to the numbers.
       </p>
       {rates.length === 0 ? <p className="jt-small jt-muted">No method chosen yet.</p> : (
         <table className="jt-table jt-small">
@@ -581,7 +581,7 @@ function BreakRates({ c, progress }: { c: CourseInfo; progress: Progress }) {
       <p className="jt-small" style={{ maxWidth: "50rem" }}>
         {total} examples in this course ask where a method stops working before their sweep is shown. An edge counts
         as found when it lies between the two swept values where the recorded measurement changes from working to
-        failing. Only your first value counts, and the record stays in this browser.
+        failing. Only your first value counts.
       </p>
       {rates.length === 0 ? <p className="jt-small jt-muted">No edge committed yet.</p> : (
         <table className="jt-table jt-small">
@@ -1006,7 +1006,7 @@ function ExampleBlock({ ex, env, id, record, onPredicted, choice, onChose, broke
           {ex.notice && ex.output !== null && <p className="jt-notice">{md(ex.notice)}</p>}
           {p?.typed && record && (
             <div className={`jt-callout ${record.pick === 0 ? "reveal" : record.hit ? "ok" : "mis"}`}>
-              <span className="tag">{record.pick === 0 ? "Not predicted" : record.hit ? "Your estimate held" : "Not this time"}</span>
+              <span className="tag">{record.pick === 0 ? "Not predicted" : record.hit ? "Your estimate held" : "Missed"}</span>
               <div>
                 <div className="jt-small">
                   {record.pick > 0 && record.value !== undefined && <>You typed <code>{record.value}</code>. </>}
@@ -1019,7 +1019,7 @@ function ExampleBlock({ ex, env, id, record, onPredicted, choice, onChose, broke
           )}
           {p && !p.typed && record && (
             <div className={`jt-callout ${record.pick === 0 ? "reveal" : record.hit ? "ok" : "mis"}`}>
-              <span className="tag">{record.pick === 0 ? "Not predicted" : record.hit ? "Your prediction held" : "Not this time"}</span>
+              <span className="tag">{record.pick === 0 ? "Not predicted" : record.hit ? "Your prediction held" : "Missed"}</span>
               <div>
                 <div className="jt-small">
                   {record.pick > 0 && <>You picked {LETTERS[record.pick - 1]}. </>}
@@ -1146,15 +1146,14 @@ function BugRates({ c, progress }: { c: CourseInfo; progress: Progress }) {
   return (
     <section className="jt-panel jt-pad" aria-labelledby="jt-bug-rates">
       <div className="jt-eyebrow">Find the bug</div>
-      <h3 id="jt-bug-rates" style={{ marginTop: "0.25rem" }}>Your fixes, by knowledge component</h3>
+      <h3 id="jt-bug-rates" style={{ marginTop: "0.25rem" }}>Your fixes, by skill</h3>
       <p className="jt-small" style={{ maxWidth: "50rem" }}>
         {total} practice problems in this course start from code with one planted error. A problem counts as fixed
-        when the grader and every one of its tests pass on the same code; hints are counted up to the fix. The record
-        stays in this browser.
+        when the grader and every one of its tests pass on the same code; hints are counted up to the fix.
       </p>
       {rates.length === 0 ? <p className="jt-small jt-muted">No find-the-bug problem started yet.</p> : (
         <table className="jt-table jt-small">
-          <thead><tr><th scope="col">Knowledge component</th><th scope="col">Fixed</th><th scope="col">Hints used on those</th></tr></thead>
+          <thead><tr><th scope="col">Skill</th><th scope="col">Fixed</th><th scope="col">Hints used on those</th></tr></thead>
           <tbody>
             {rates.map((r) => <tr key={r.kc}><td><code>{r.kc}</code></td><td>{r.fixed} of {r.total}</td><td>{r.hints}</td></tr>)}
           </tbody>
@@ -1173,14 +1172,14 @@ function ParsonsRates({ c, progress }: { c: CourseInfo; progress: Progress }) {
   return (
     <section className="jt-panel jt-pad" aria-labelledby="jt-parsons-rates">
       <div className="jt-eyebrow">Parsons problems</div>
-      <h3 id="jt-parsons-rates" style={{ marginTop: "0.25rem" }}>Kernels put in order, by knowledge component</h3>
+      <h3 id="jt-parsons-rates" style={{ marginTop: "0.25rem" }}>Kernels put in order, by skill</h3>
       <p className="jt-small" style={{ maxWidth: "50rem" }}>
         {total} practice problems in this course ask for the lines of a kernel in a working order. Every order that works
-        was found by running all of them, so a check here needs no server. The record stays in this browser.
+        was found by running all of them, so a check here needs no server.
       </p>
       {rates.length === 0 ? <p className="jt-small jt-muted">No Parsons problem checked yet.</p> : (
         <table className="jt-table jt-small">
-          <thead><tr><th scope="col">Knowledge component</th><th scope="col">In order</th><th scope="col">On the first check</th></tr></thead>
+          <thead><tr><th scope="col">Skill</th><th scope="col">In order</th><th scope="col">On the first check</th></tr></thead>
           <tbody>
             {rates.map((r) => <tr key={r.kc}><td><code>{r.kc}</code></td><td>{r.solved} of {r.total}</td><td>{r.firstTry}</td></tr>)}
           </tbody>

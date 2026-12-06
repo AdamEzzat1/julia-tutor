@@ -104,7 +104,7 @@ export function Feedback({ r, best }: { r: GradeResult; best?: LadderRecord | nu
       {perf?.sizes && (
         <p className="jt-small jt-muted" style={{ margin: "0.6rem 0 0" }}>
           Times are the minimum over interleaved samples of your function and the reference in the same process, so
-          the ratio holds on any machine; absolute numbers are your machine's.
+          the ratio is steadier than the absolute times, which are your machine's.
         </p>
       )}
     </section>
