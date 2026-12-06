@@ -279,6 +279,15 @@ every role above has had the chance to object (recorded in the PR).
   are tested exactly (every thresholding decision is >= 2.4e-4 from the
   threshold); degree-3 counts only by range (one decision is 3.2e-7 from
   it). Not piloted; container verify not run.
+* **Poisson capstone (scicomp, docs/COURSES_PLAN.md §5 capstone, built
+  2026-12-05):** `projects/poisson` (6 holes in one stage; stdlib only)
+  plus a two-milestone case with the least scaffolding: the template
+  study.jl gives only the operating point and the cost model. Banded
+  Cholesky, CG and SSOR-PCG compared by counted operations to reach 0.1 x
+  the discretization error for N = 15 to 255, and twenty right-hand sides
+  as the robustness check (fails). Iteration counts are tested exactly (the
+  closest stopping decision is 2.9e-3 from its threshold). Not piloted;
+  container verify not run.
 * **M5 More rules (measured counterparts first):** Core.Box capture (with a JET
   confirmation), `@threads` reduction race, `x == missing`, unseeded RNG in
   tests, `Array{T}(undef)` read-before-write, string byte indexing, `==` defined

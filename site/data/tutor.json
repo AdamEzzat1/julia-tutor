@@ -1984,6 +1984,304 @@
     {
       "baseline": {
         "allocations": {
+          "apply_laplacian!(N = 31)": 0,
+          "band_cholesky!(N = 31)": 0,
+          "band_solve!(N = 31)": 0,
+          "cg!(N = 31, tol 1e-6)": 3,
+          "pcg!(N = 31, SSOR, tol 1e-6)": 4,
+          "ssor_apply!(N = 31)": 0
+        },
+        "inferred": {
+          "apply_laplacian": "Vector{Float64}",
+          "band_cholesky": "Matrix{Float64}",
+          "band_solve": "Vector{Float64}",
+          "cg": "Int64",
+          "pcg": "Int64",
+          "ssor_apply": "Vector{Float64}"
+        },
+        "jet": {
+          "status": "not used by this project's measurements"
+        }
+      },
+      "deps": {
+        "apply_laplacian": [
+          "apply_laplacian",
+          "cg",
+          "pcg"
+        ],
+        "band_cholesky": [
+          "band_cholesky",
+          "band_solve",
+          "cg",
+          "pcg"
+        ],
+        "band_solve": [
+          "band_solve",
+          "cg",
+          "pcg"
+        ],
+        "cg": [
+          "cg",
+          "pcg"
+        ],
+        "pcg": [
+          "pcg"
+        ],
+        "ssor_apply": [
+          "pcg",
+          "ssor_apply"
+        ]
+      },
+      "fixtures": [
+        {
+          "body": "s = 1.0 / grid_h(N)^2\nfor j in 1:N, i in 1:N\n    k = j + (i - 1) * N\n    v = 4 * u[k]\n    i > 1 && (v -= u[k-1])\n    i < N && (v -= u[k+1])\n    j > 1 && (v -= u[k-N])\n    j < N && (v -= u[k+N])\n    y[k] = s * v\nend\nreturn y\n",
+          "description": "the unknown numbered column by column (k = j + (i - 1) N) while the neighbour offsets stay row by row: the boundary tests guard the wrong neighbours, so values wrap across grid rows",
+          "expect_start": "apply_laplacian",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `apply_laplacian` at src/PoissonKit.jl:116\n  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: matrix-free-operator.\n\nTests: 3/6 testsets pass\n  FAIL apply_laplacian  [0 failed, 1 errored; depends on: apply_laplacian]\n       test/runtests.jl:32 ERROR BoundsError([0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], (10,))\n  FAIL cg  [0 failed, 1 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]\n       test/runtests.jl:112 ERROR BoundsError([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  …  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], (226,))\n  FAIL pcg  [1 failed, 2 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]\n       test/runtests.jl:189 ERROR BoundsError([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  …  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], (226,))\n       test/runtests.jl:190 FAIL relerr(x1, x2) < 1.0e-12  evaluated: NaN < 1.0e-12\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. apply_laplacian    1.0   implemented  failing-deps=3 passing-deps=0  src/PoissonKit.jl:116\n  2. cg                 0.82  implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243\n  3. band_solve         0.67  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:203\n  4. band_cholesky      0.58  implemented  failing-deps=2 passing-deps=2  src/PoissonKit.jl:170\n  5. pcg                0.58  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330\n  6. ssor_apply         0.41  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): error: BoundsError: attempt to access 961-element Vector{Float64} at index [962]\n  allocations band_cholesky!(N = 31): 0  (reference 0)\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): error: BoundsError: attempt to access 961-element Vector{Float64} at index [962]\n  allocations pcg!(N = 31, SSOR, tol 1e-6): error: BoundsError: attempt to access 961-element Vector{Float64} at index [962]\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "apply_laplacian",
+          "misconception": "grid-numbering",
+          "name": "apply_laplacian-transposed-numbering",
+          "stage": 1
+        },
+        {
+          "body": "s = 1.0 / grid_h(N)^2\nfor j in 1:N, i in 1:N\n    k = i + (j - 1) * N\n    v = -4 * u[k]\n    i > 1 && (v += u[k-1])\n    i < N && (v += u[k+1])\n    j > 1 && (v += u[k-N])\n    j < N && (v += u[k+N])\n    y[k] = s * v\nend\nreturn y\n",
+          "description": "Δu instead of -Δu: the neighbours added and 4u subtracted, so the matrix is negative definite and Cholesky meets a negative pivot at once",
+          "expect_start": "apply_laplacian",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `apply_laplacian` at src/PoissonKit.jl:116\n  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: matrix-free-operator.\n\nTests: 3/6 testsets pass\n  FAIL apply_laplacian  [5 failed, 0 errored; depends on: apply_laplacian]\n       test/runtests.jl:37 FAIL isequal(y, [0.0, -16, 0, -16, 64, -16, 0, -16, 0])  evaluated: isequal([0.0, 16.0, 0.0, 16.0, -64.0, 16.0, 0.0, 16.0, 0.0], [0.0, -16.0, 0.0, -16.0, 64.0, -16.0, 0.0, -16.0, 0.0])\n       test/runtests.jl:39 FAIL isequal(y, [64.0, -16, 0, -16, 0, 0, 0, 0, 0])  evaluated: isequal([-64.0, 16.0, 0.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0], [64.0, -16.0, 0.0, -16.0, 0.0, 0.0, 0.0, 0.0, 0.0])\n  FAIL cg  [2 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]\n       test/runtests.jl:131 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 2.0 < 1.03e-6\n       test/runtests.jl:144 FAIL cg!(x0, A!, f; tol = 1.0e-8) == 0  evaluated: 40 == 0\n  FAIL pcg  [1 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]\n       test/runtests.jl:198 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 2.0 < 1.03e-6\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. apply_laplacian    1.0   implemented  failing-deps=3 passing-deps=0  src/PoissonKit.jl:116\n  2. cg                 0.82  implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243\n  3. band_solve         0.67  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:203\n  4. band_cholesky      0.58  implemented  failing-deps=2 passing-deps=2  src/PoissonKit.jl:170\n  5. pcg                0.58  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330\n  6. ssor_apply         0.41  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): 0  (reference 0)\n  allocations band_cholesky!(N = 31): 0  (reference 0)\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)\n  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "apply_laplacian",
+          "misconception": "laplacian-sign",
+          "name": "apply_laplacian-sign-of-laplacian",
+          "stage": 1
+        },
+        {
+          "body": "p = size(B, 1) - 1\nn = size(B, 2)\nfor k in 1:n\n    B[1, k] > 0 || throw(ArgumentError(\"band_cholesky!: pivot $k is not positive\"))\n    m = min(p, n - k)\n    for dj in 1:m\n        j = k + dj\n        for di in dj:m\n            B[di-dj+1, j] -= B[di+1, k] * B[dj+1, k]\n        end\n    end\n    lkk = sqrt(B[1, k])\n    B[1, k] = lkk\n    for d in 1:m\n        B[d+1, k] /= lkk\n    end\nend\nreturn B\n",
+          "description": "the trailing update done with column k of A before it is divided by L[k, k]: every update is too large by a factor A[k, k], and a later pivot goes negative",
+          "expect_start": "band_cholesky",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `band_cholesky` at src/PoissonKit.jl:170\n  why: 4 of the 4 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: banded-factorization.\n\nTests: 2/6 testsets pass\n  FAIL band_cholesky  [0 failed, 1 errored; depends on: band_cholesky]\n       test/runtests.jl:62 ERROR ArgumentError(\"band_cholesky!: pivot 2 is not positive\")\n  FAIL band_solve  [0 failed, 1 errored; depends on: band_cholesky, band_solve]\n       test/runtests.jl:92 ERROR ArgumentError(\"band_cholesky!: pivot 2 is not positive\")\n  FAIL cg  [0 failed, 1 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]\n       test/runtests.jl:112 ERROR ArgumentError(\"band_cholesky!: pivot 2 is not positive\")\n  FAIL pcg  [0 failed, 1 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]\n       test/runtests.jl:180 ERROR ArgumentError(\"band_cholesky!: pivot 2 is not positive\")\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. band_cholesky      1.0   implemented  failing-deps=4 passing-deps=0  src/PoissonKit.jl:170\n  2. band_solve         0.87  implemented  failing-deps=3 passing-deps=0  src/PoissonKit.jl:202\n  3. cg                 0.71  implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:242\n  4. apply_laplacian    0.58  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:116\n  5. pcg                0.5   implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:329\n  6. ssor_apply         0.35  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:290\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): 0  (reference 0)\n  allocations band_cholesky!(N = 31): error: ArgumentError: band_cholesky!: pivot 2 is not positive\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)\n  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "band_cholesky",
+          "misconception": "factorization-order",
+          "name": "band_cholesky-update-before-scaling",
+          "stage": 1
+        },
+        {
+          "body": "p = size(L, 1) - 1\nn = size(L, 2)\nif x !== b\n    for k in 1:n\n        x[k] = b[k]\n    end\nend\nfor k in 1:n\n    x[k] /= L[1, k]\n    xk = x[k]\n    for d in 1:min(p, n - k)\n        x[k+d] -= L[d+1, k] * xk\n    end\nend\nfor k in n:-1:1\n    s = x[k]\n    for d in 1:min(p, n - k)\n        s -= L[d+1, k+d] * x[k+d]\n    end\n    x[k] = s / L[1, k]\nend\nreturn x\n",
+          "description": "in back substitution, row k of L' is column k of L, stored as L[d + 1, k]; this version reads L[d + 1, k + d] (column k + d), a different entry of the band",
+          "expect_start": "band_solve",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `band_solve` at src/PoissonKit.jl:203\n  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: triangular-solves.\n\nTests: 3/6 testsets pass\n  FAIL band_solve  [2 failed, 0 errored; depends on: band_cholesky, band_solve]\n       test/runtests.jl:104 FAIL relerr(x, u) < 10 * 14 * 6 * EPS  evaluated: 0.461599 < 1.8651747e-13\n       test/runtests.jl:108 FAIL relerr(b2, u) < 10 * 14 * 6 * EPS  evaluated: 0.461599 < 1.8651747e-13\n  FAIL cg  [2 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]\n       test/runtests.jl:131 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 0.31111999 < 1.03e-6\n       test/runtests.jl:144 FAIL cg!(x0, A!, f; tol = 1.0e-8) == 0  evaluated: 47 == 0\n  FAIL pcg  [1 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]\n       test/runtests.jl:198 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 0.31111999 < 1.03e-6\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. band_solve         1.0   implemented  failing-deps=3 passing-deps=0  src/PoissonKit.jl:203\n  2. band_cholesky      0.87  implemented  failing-deps=3 passing-deps=1  src/PoissonKit.jl:170\n  3. cg                 0.82  implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243\n  4. apply_laplacian    0.67  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:116\n  5. pcg                0.58  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330\n  6. ssor_apply         0.41  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): 0  (reference 0)\n  allocations band_cholesky!(N = 31): 0  (reference 0)\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)\n  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "band_solve",
+          "misconception": "band-storage-indexing",
+          "name": "band_solve-back-substitution-band-index",
+          "stage": 1
+        },
+        {
+          "body": "n = length(b)\nr = Vector{Float64}(undef, n)\nq = Vector{Float64}(undef, n)\napplyA!(q, x)\nfor k in 1:n\n    r[k] = b[k] - q[k]\nend\np = copy(r)\nrr = dot_loop(r, r)\nstop = tol * norm_loop(b)\nit = 0\nwhile sqrt(rr) > stop && it < maxit\n    applyA!(q, p)\n    alpha = rr / dot_loop(p, q)\n    for k in 1:n\n        x[k] += alpha * p[k]\n        r[k] -= alpha * q[k]\n    end\n    rr_new = dot_loop(r, r)\n    beta = rr / rr_new\n    rr = rr_new\n    for k in 1:n\n        p[k] = r[k] + beta * p[k]\n    end\n    it += 1\nend\nreturn it\n",
+          "description": "beta = (r_old . r_old) / (r_new . r_new): upside down, so beta is large instead of small and the directions stop being conjugate",
+          "expect_start": "cg",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `cg` at src/PoissonKit.jl:243\n  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: krylov-methods.\n\nTests: 4/6 testsets pass\n  FAIL cg  [3 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]\n       test/runtests.jl:121 FAIL it <= 4 && relerr(x, b ./ d) < 4 * 1.0e-12 * 10\n       test/runtests.jl:131 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 0.20740916 < 1.03e-6\n  FAIL pcg  [2 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]\n       test/runtests.jl:189 FAIL pcg!(x1, A!, I!, f; tol = 1.0e-8) == cg!(x2, A!, f; tol = 1.0e-8)  evaluated: 39 == 225\n       test/runtests.jl:190 FAIL relerr(x1, x2) < 1.0e-12  evaluated: 0.17257432 < 1.0e-12\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. cg                 1.0   implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243\n  2. apply_laplacian    0.82  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:116\n  3. band_solve         0.82  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:203\n  4. band_cholesky      0.71  implemented  failing-deps=2 passing-deps=2  src/PoissonKit.jl:170\n  5. pcg                0.71  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330\n  6. ssor_apply         0.5   implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): 0  (reference 0)\n  allocations band_cholesky!(N = 31): 0  (reference 0)\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)\n  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "cg",
+          "misconception": "conjugacy-update",
+          "name": "cg-beta-inverted",
+          "stage": 1
+        },
+        {
+          "body": "s = 1.0 / grid_h(N)^2\nd = 4s\nfor j in 1:N, i in 1:N\n    k = i + (j - 1) * N\n    v = r[k]\n    i > 1 && (v += s * z[k-1])\n    j > 1 && (v += s * z[k-N])\n    z[k] = v / d\nend\nc = (2 - omega) / omega * 4s\nfor k in 1:N*N\n    z[k] *= c\nend\nfor j in N:-1:1, i in N:-1:1\n    k = i + (j - 1) * N\n    v = z[k]\n    i < N && (v += s * z[k+1])\n    j < N && (v += s * z[k+N])\n    z[k] = v / d\nend\nreturn z\n",
+          "description": "the sweeps divide by D instead of D / omega, while the middle scaling keeps (2 - omega) / omega: still symmetric and positive, so PCG converges, but it is not SSOR unless omega = 1",
+          "expect_start": "ssor_apply",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `ssor_apply` at src/PoissonKit.jl:291\n  why: 1 of the 1 failing testsets depend on it (Ochiai 0.71); 1 of its dependent testsets pass.\n  Read its docstring: it is the specification. Knowledge component: preconditioning.\n\nTests: 5/6 testsets pass\n  FAIL ssor_apply  [1 failed, 0 errored; depends on: ssor_apply]\n       test/runtests.jl:164 FAIL maxabs(matvec(M, z) .- r) < 1.0e-13 * maxabs(r)  evaluated: 0.51305305 < 8.8756703e-14\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. ssor_apply         0.71  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291\n  2. apply_laplacian    0.0   implemented  failing-deps=0 passing-deps=3  src/PoissonKit.jl:116\n  3. band_cholesky      0.0   implemented  failing-deps=0 passing-deps=4  src/PoissonKit.jl:170\n  4. band_solve         0.0   implemented  failing-deps=0 passing-deps=3  src/PoissonKit.jl:203\n  5. cg                 0.0   implemented  failing-deps=0 passing-deps=2  src/PoissonKit.jl:243\n  6. pcg                0.0   implemented  failing-deps=0 passing-deps=1  src/PoissonKit.jl:330\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): 0  (reference 0)\n  allocations band_cholesky!(N = 31): 0  (reference 0)\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)\n  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "ssor_apply",
+          "misconception": "relaxation-parameter",
+          "name": "ssor_apply-omega-left-out-of-the-sweeps",
+          "stage": 1
+        },
+        {
+          "body": "n = length(b)\nr = Vector{Float64}(undef, n)\nq = Vector{Float64}(undef, n)\nz = Vector{Float64}(undef, n)\napplyA!(q, x)\nfor k in 1:n\n    r[k] = b[k] - q[k]\nend\napplyM!(z, r)\np = copy(z)\nrz = dot_loop(r, z)\nstop = tol * norm_loop(b)\nit = 0\nwhile norm_loop(r) > stop && it < maxit\n    applyA!(q, p)\n    alpha = dot_loop(r, r) / dot_loop(p, q)\n    for k in 1:n\n        x[k] += alpha * p[k]\n        r[k] -= alpha * q[k]\n    end\n    applyM!(z, r)\n    rz_new = dot_loop(r, z)\n    beta = rz_new / rz\n    rz = rz_new\n    for k in 1:n\n        p[k] = z[k] + beta * p[k]\n    end\n    it += 1\nend\nreturn it\n",
+          "description": "alpha = (r . r) / (p . q) copied from plain CG: with a preconditioner the step must use (r . z); the iteration still runs but loses conjugacy",
+          "expect_start": "pcg",
+          "golden": "== tutor explain: poisson, stage 1 ==\n\nStart here: hole `pcg` at src/PoissonKit.jl:330\n  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).\n  Read its docstring: it is the specification. Knowledge component: preconditioning.\n\nTests: 5/6 testsets pass\n  FAIL pcg  [3 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]\n       test/runtests.jl:198 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 32219.129 < 1.03e-6\n       test/runtests.jl:204 FAIL 2 * pcg!(zeros(31 ^ 2), B!, M31!, f31; tol = 0.1 * h31 ^ 2) < cg!(zeros(31 ^ 2), B!, f31; tol = 0.1 * h31 ^ 2)  evaluated: 1922 < 53\n\nHoles at stage 1 (ranked by Ochiai over the measured test-to-hole map):\n  1. pcg                1.0   implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330\n  2. cg                 0.71  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:243\n  3. ssor_apply         0.71  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291\n  4. apply_laplacian    0.58  implemented  failing-deps=1 passing-deps=2  src/PoissonKit.jl:116\n  5. band_solve         0.58  implemented  failing-deps=1 passing-deps=2  src/PoissonKit.jl:203\n  6. band_cholesky      0.5   implemented  failing-deps=1 passing-deps=3  src/PoissonKit.jl:170\n\nStatic findings (0):\n  none\n\nMeasurements (fresh process, 1 thread, after warm-up):\n  allocations apply_laplacian!(N = 31): 0  (reference 0)\n  allocations band_cholesky!(N = 31): 0  (reference 0)\n  allocations band_solve!(N = 31): 0  (reference 0)\n  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)\n  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)\n  allocations ssor_apply!(N = 31): 0  (reference 0)\n  JET: not used by this project's measurements\n",
+          "hole": "pcg",
+          "misconception": "preconditioned-inner-product",
+          "name": "pcg-alpha-from-plain-cg",
+          "stage": 1
+        }
+      ],
+      "holes": [
+        {
+          "file": "src/PoissonKit.jl",
+          "id": "apply_laplacian",
+          "kc": "matrix-free-operator",
+          "spec": "    apply_laplacian!(y, u, N) -> y\n\n`y = A u` for the five-point matrix, without forming A:\n`y_k = (4 u_k - u_west - u_east - u_south - u_north) / h^2` with\n`h = grid_h(N)`, a neighbour outside the grid counting as 0. `u` and `y`\nhave length N^2 and must not be the same array.",
+          "stage": 1,
+          "summary": "apply_laplacian!(y, u, N): the five-point operator without forming A",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/PoissonKit.jl",
+          "id": "band_cholesky",
+          "kc": "banded-factorization",
+          "spec": "    band_cholesky!(B) -> B\n\nOverwrite the lower band `B` (as from `laplacian_band`: `B[d + 1, k] =\nA[k + d, k]`, bandwidth `p = size(B, 1) - 1`) with the band of the\nCholesky factor L (A = L L'), column by column: for k = 1:n,\n\n    L[k, k]     = sqrt(A[k, k])                       (B[1, k])\n    L[k + d, k] = A[k + d, k] / L[k, k]   for d = 1:p  (B[d + 1, k])\n    then, for every pair k < j <= i <= k + p (within the matrix),\n    A[i, j] -= L[i, k] * L[j, k]                      (B[i - j + 1, j])\n\nThe factor has the same band as A (no fill outside it), but inside the\nband the zeros of A fill in. Throws an `ArgumentError` if a pivot is not\npositive (A not positive definite).",
+          "stage": 1,
+          "summary": "band_cholesky!(B): the Cholesky factor inside the band, fill-in included",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/PoissonKit.jl",
+          "id": "band_solve",
+          "kc": "triangular-solves",
+          "spec": "    band_solve!(x, L, b) -> x\n\nSolve `L L' x = b` with the banded Cholesky factor from `band_cholesky!`\n(`L[d + 1, k]` is the factor's entry in row k + d, column k): first\n`L y = b` by forward substitution, column by column (divide y_k by the\ndiagonal, then subtract `L[k + d, k] y_k` from the entries below), then\n`L' x = y` by back substitution from the last row\n(`x_k = (y_k - sum over d of L[k + d, k] x_{k + d}) / L[k, k]`). `x` may\nbe `b` itself.",
+          "stage": 1,
+          "summary": "band_solve!(x, L, b): forward then back substitution with the band factor",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/PoissonKit.jl",
+          "id": "cg",
+          "kc": "krylov-methods",
+          "spec": "    cg!(x, applyA!, b; tol, maxit = length(b)) -> iterations\n\nConjugate gradients for the symmetric positive definite system `A x = b`,\nfrom the initial guess in `x` (overwritten with the result). `applyA!(y,\nv)` sets `y = A v`. With r = b - A x, p = r:\n\n    repeat: q = A p; alpha = (r . r) / (p . q); x += alpha p;\n            r -= alpha q; beta = (r_new . r_new) / (r_old . r_old);\n            p = r + beta p\n\nStop as soon as `norm(r) <= tol * norm(b)` (checked before the first\niteration too) or after `maxit` iterations; return the number of\niterations done. Dot products and norms in index order (`dot_loop`).",
+          "stage": 1,
+          "summary": "cg!(x, applyA!, b; tol, maxit): conjugate gradients, matrix-free",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/PoissonKit.jl",
+          "id": "ssor_apply",
+          "kc": "preconditioning",
+          "spec": "    ssor_apply!(z, r, N, omega) -> z\n\nApply the SSOR preconditioner of the five-point matrix: `z = M^-1 r` with\n\n    M = (D / omega + L) (D / omega)^-1 (D / omega + L') / (2 - omega)\n\n(the usual (D + omega L) D^-1 (D + omega L') / (omega (2 - omega)), with\nomega taken out of each bracket), where A = L + D + L' (L strictly lower:\nthe west and south neighbours, each -1 / h^2; D = 4 / h^2). So\nM^-1 = (2 - omega) (D / omega + L')^-1 (D / omega) (D / omega + L)^-1.\nIn practice: a forward sweep in the\nrow-by-row order solves (D / omega + L) w = r (using the west and south\nentries of w already computed), then w is scaled by\n`(2 - omega) / omega * D`, then a backward sweep in reverse order solves\n(D / omega + L') z = that (using the east and north entries of z already\ncomputed). `0 < omega < 2`; omega = 1 is symmetric Gauss-Seidel.",
+          "stage": 1,
+          "summary": "ssor_apply!(z, r, N, omega): z = M^-1 r for the SSOR preconditioner",
+          "trivial_bodies": 3
+        },
+        {
+          "file": "src/PoissonKit.jl",
+          "id": "pcg",
+          "kc": "preconditioning",
+          "spec": "    pcg!(x, applyA!, applyM!, b; tol, maxit = length(b)) -> iterations\n\nPreconditioned conjugate gradients: as `cg!`, with `applyM!(z, r)`\nsetting `z = M^-1 r` for a symmetric positive definite preconditioner M.\nWith r = b - A x, z = M^-1 r, p = z:\n\n    repeat: q = A p; alpha = (r . z) / (p . q); x += alpha p;\n            r -= alpha q; z = M^-1 r; beta = (r . z)_new / (r . z)_old;\n            p = z + beta p\n\nThe stopping test is on the unpreconditioned residual,\n`norm(r) <= tol * norm(b)`, so the two solvers stop at the same accuracy.\nReturn the number of iterations done.",
+          "stage": 1,
+          "summary": "pcg!(x, applyA!, applyM!, b; tol, maxit): preconditioned conjugate gradients",
+          "trivial_bodies": 3
+        }
+      ],
+      "mutants": {
+        "apply_laplacian": [
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 3
+          }
+        ],
+        "band_cholesky": [
+          {
+            "caught": true,
+            "failing_testsets": 4,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 4,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "band_solve": [
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 3,
+            "trivial": 3
+          }
+        ],
+        "cg": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 3
+          }
+        ],
+        "pcg": [
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ],
+        "ssor_apply": [
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 1
+          },
+          {
+            "caught": true,
+            "failing_testsets": 2,
+            "trivial": 2
+          },
+          {
+            "caught": true,
+            "failing_testsets": 1,
+            "trivial": 3
+          }
+        ]
+      },
+      "name": "poisson",
+      "package": "PoissonKit",
+      "problems": [],
+      "stages": [
+        1
+      ],
+      "testsets": [
+        "apply_laplacian",
+        "band_cholesky",
+        "band_solve",
+        "cg",
+        "pcg",
+        "ssor_apply"
+      ]
+    },
+    {
+      "baseline": {
+        "allocations": {
           "apply!(CX, qubits [7, 2] of 10)": 260,
           "apply!(H, qubit 3 of 10)": 517,
           "apply_controlled!(X, controls [0, 5], target [9], 10 qubits)": 136,

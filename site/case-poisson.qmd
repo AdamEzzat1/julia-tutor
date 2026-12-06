@@ -1,0 +1,147 @@
+---
+title: "Case: Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters"
+subtitle: "A scientific case project in the scicomp course. Generated from projects/poisson/case/case.toml by `tutor case site`; do not edit."
+---
+
+::: {.callout-note}
+This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
+:::
+
+Write the five-point operator without forming the matrix, a banded Cholesky factorization and its solves, conjugate gradients, an SSOR preconditioner and preconditioned CG. Then decide, by counting operations on grids from 15 x 15 to 255 x 255, which solver reaches the discretization error's accuracy most cheaply, how each one's cost grows, and whether the answer survives twenty right-hand sides sharing one matrix.
+
+## The question
+
+-Δu = f on the unit square with u = 0 on the boundary is discretized by the five-point stencil on N x N interior points, N = 15, 31, 63, 127 and 255 (up to 65 025 unknowns), with a manufactured solution whose discretization error is O(h^2). An answer only needs to be as accurate as the discretization: the solvers must reach an algebraic error at most 0.1 times the discretization error. Which of banded Cholesky, conjugate gradients and SSOR-preconditioned CG does that with the fewest floating-point operations at each grid, how does each one's cost grow with N, and where does CG overtake Cholesky? Does the answer hold when twenty right-hand sides share the same matrix, so that Cholesky factors once?
+
+* **Quantity of interest:** For each solver and each grid: the operations (by the given cost model) to reach an algebraic error at most 0.1 times the discretization error, and the iterations for the iterative ones. Derived: the cheapest solver at the coarsest and finest grid, the first grid where CG and where PCG need fewer operations than Cholesky, and the growth exponents of the operations in N fitted on N = 63 to 255.
+* **Required accuracy:** Operation counts and iterations are integers and are exact (no stopping decision lies within 0.3% of its threshold). The growth exponents are fitted on three grids and quoted to two digits; they describe this range of N, not the limit N to infinity.
+* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Estimate first:** Before writing any solver, estimate the number of operations of the banded Cholesky factorization at N = 255: the matrix has n = N^2 unknowns and bandwidth p = N, and for each of the n columns the factorization updates a triangle of about p^2 / 2 entries of the band, two operations each. Write the estimate in the report with an {estimate:flops_chol_max} tag. Commit it before your first `tutor case check <dir> 2` (that check runs your study and shows its values): `tutor case estimate <dir> flops_chol_max <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
+
+## Data
+
+Kind: manufactured, with the exact solution given. No data are measured. The test problem is u(x, y) = (x - x^2)(y - y^4), with f = -Δu computed exactly (mms_rhs, mms_exact in PoissonKit). It is zero on the boundary and its fourth y-derivative is not zero, so the stencil's O(h^2) error is visible; the x-part is quadratic and the stencil is exact on it. The robustness check uses twenty other manufactured solutions x^a (1 - x) y^b (1 - y), a = 1 to 4, b = 2 to 6 (poly_problem in study.jl). Work is counted by a fixed cost model (operations per unknown for each kernel, given in study.jl), never timed: the answer is the same on every machine.
+
+Difficulties built in on purpose, each tied to a knowledge component:
+
+* A test problem that is too simple hides bugs: sin(pi x) sin(2 pi y) is an eigenvector of the five-point matrix, so CG solves it in one iteration whatever the grid, and a convergence study on it says nothing about CG. The manufactured solution here is chosen to have no such structure. (`krylov-methods`)
+* Solving to machine precision wastes work: the discretization error at N = 255 is about 5e-7, so iterating until the residual is 1e-14 buys digits the model does not have. The stopping tolerance must be tied to h^2, and it must be checked that the tie is tight enough (h^2 alone is not). (`error-budget`)
+* A banded factorization fills in: the band of A has three nonzeros per column, but the factor fills the whole band, N + 1 values per column. Its cost grows like N^4 and its memory like N^3, which is what eventually decides against it. (`banded-factorization`)
+* Operation counts are a model of cost, not a measurement of time: memory traffic, cache use and vectorization are ignored, and a sparse factorization with a fill-reducing ordering (nested dissection) would change the direct method's exponents. The conclusion is about these three algorithms as written. (`preconditioning`)
+
+## Milestones
+
+1. **The solvers: the operator, banded Cholesky, CG, SSOR and PCG.** Start the case (`tutor case start poisson <dir>`): all six holes are open from the start, and study.jl and report.qmd are added. Fill the holes until the visible tests pass (`tutor test <dir>`), then run `tutor case check <dir> 1`. The hidden acceptance tests use other grids, band matrices, operators and preconditioners, so code fitted to the visible tests does not pass. Method steps: Model and assumptions, Method choice, Verification.
+2. **The study and the report.** Write study.jl (study()'s docstring is the whole spec; the rest of its design is yours) and report.qmd, then run `tutor case check <dir> 2`. This runs the hidden acceptance tests on what study() returns, runs study() twice in fresh processes, and checks every tagged number in the report against what your code computed. The reference study takes about 4 seconds on a laptop. Method steps: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+
+## What is checked, and what is not
+
+Checked by software, deterministically, in the sandbox on your machine:
+
+* each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study (no random numbers, no clock): half a unit in the last written digit, nothing more);
+* the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
+
+**Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
+
+Required evidence:
+
+* the cheapest solver at both ends of the range, and by how much at the finest grid: `best_min`, `best_max`, `speedup_max` (in one paragraph)
+* the three fitted exponents together: `slope_chol`, `slope_cg`, `slope_pcg` (in one paragraph)
+* where CG overtakes Cholesky, with the iterations behind it: `cross_cg_chol`, `its_cg_min`, `its_cg_max` (in one paragraph)
+* the accuracy target met by the stopping rule, and a looser rule that misses it: `ratio_worst`, `ratio_loose` (in one paragraph)
+* the observed order and the size of the discretization error: `disc_order`, `disc_const`
+* why the eigenvector right-hand side would have been a poor test: `its_sine`
+* the iteration counts' growth against theory, and the preconditioner's omega: `its_slope_cg`, `its_slope_pcg`, `its_gs_max` (in one paragraph)
+* what each solver keeps in memory at the finest grid: `mem_chol_mb`, `mem_pcg_mb` (in one paragraph)
+* the crossover with one and with twenty right-hand sides, and whether it holds: `cross_pcg_chol`, `robust_cross`, `robust_holds`, `kstar_max` (in one paragraph)
+* the range where the conclusion was tested: `valid_n_max`
+
+Robustness: one right-hand side per matrix, so the direct method pays for its factorization every time is re-checked under twenty right-hand sides sharing the matrix: Cholesky factors once and solves twenty times; PCG solves twenty times from zero; the report says whether the conclusion still holds.
+
+| claim | section | what it is |
+|---|---|---|
+| `n_min` | Question | the coarsest grid's interior points per side |
+| `n_max` | Question | the finest grid's interior points per side |
+| `n_grids` | Question | the number of grids |
+| `unknowns_max` | Question | the number of unknowns on the finest grid |
+| `target` | Question | the largest allowed algebraic error, as a fraction of the discretization error |
+| `tol_factor` | Question | the iterative solvers' stopping tolerance, as a multiple of h^2 |
+| `n_rhs` | Question | the number of right-hand sides in the robustness check |
+| `flops_chol_max` | Scales and estimate | banded Cholesky's operations at the finest grid (factor and one solve) |
+| `flops_cg_max` | Scales and estimate | CG's operations at the finest grid |
+| `flops_pcg_max` | Scales and estimate | SSOR-PCG's operations at the finest grid |
+| `mem_chol_mb` | Scales and estimate | the megabytes banded Cholesky keeps at the finest grid |
+| `mem_pcg_mb` | Scales and estimate | the megabytes SSOR-PCG keeps at the finest grid |
+| `disc_const` | Model and assumptions | the discretization error at the finest grid divided by h^2 |
+| `disc_order` | Verification | the fitted order of the discretization error in h over all grids |
+| `chol_resid` | Verification | the largest relative residual of the Cholesky solutions |
+| `ratio_worst` | Verification | the largest algebraic error of the iterative solvers, as a fraction of the discretization error |
+| `ratio_loose` | Verification | the same at the coarsest grid when the solvers stop at h^2 instead |
+| `its_sine` | Verification | CG's iterations on the eigenvector right-hand side |
+| `best_min` | Method choice | the solver with the fewest operations at the coarsest grid (one of: chol, cg, pcg) |
+| `best_max` | Method choice | the solver with the fewest operations at the finest grid (one of: chol, cg, pcg) |
+| `cross_cg_chol` | Method choice | the first grid where CG needs fewer operations than Cholesky |
+| `its_cg_min` | Method choice | CG's iterations at the coarsest grid |
+| `its_pcg_min` | Method choice | SSOR-PCG's iterations at the coarsest grid |
+| `its_cg_max` | Method choice | CG's iterations at the finest grid |
+| `its_pcg_max` | Method choice | SSOR-PCG's iterations at the finest grid |
+| `slope_chol` | Method choice | the fitted exponent of Cholesky's operations in N |
+| `slope_cg` | Method choice | the fitted exponent of CG's operations in N |
+| `slope_pcg` | Method choice | the fitted exponent of SSOR-PCG's operations in N |
+| `speedup_max` | Method choice | Cholesky's operations over SSOR-PCG's at the finest grid |
+| `its_slope_cg` | Validation | the fitted exponent of CG's iterations in N |
+| `its_slope_pcg` | Validation | the fitted exponent of SSOR-PCG's iterations in N |
+| `its_gs_max` | Validation | PCG's iterations at the finest grid with omega = 1 |
+| `cross_pcg_chol` | Uncertainty and sensitivity | the first grid where SSOR-PCG needs fewer operations than Cholesky, one right-hand side |
+| `robust_cross` | Uncertainty and sensitivity | the same with the twenty right-hand sides |
+| `robust_flops_chol_max` | Uncertainty and sensitivity | Cholesky's operations for the twenty right-hand sides at the finest grid |
+| `robust_flops_pcg_max` | Uncertainty and sensitivity | SSOR-PCG's operations for the twenty right-hand sides at the finest grid |
+| `robust_best_max` | Uncertainty and sensitivity | which of the two needs fewer operations for the twenty right-hand sides at the finest grid (one of: chol, pcg) |
+| `robust_holds` | Uncertainty and sensitivity | whether the one-right-hand-side crossover holds with twenty (one of: holds, fails) |
+| `kstar_max` | Uncertainty and sensitivity | the number of right-hand sides at which the two would cost the same at the finest grid |
+| `valid_n_max` | Claims and limits | the finest grid the conclusion was tested on |
+
+## Discussion questions
+
+1. Before running the sweep: CG's iterations grow like the square root of the condition number, which grows like 1/h^2. What exponent of N do you expect for CG's operations? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+2. Before running it: with twenty right-hand sides, at which grid do you expect PCG to start beating Cholesky? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+3. The operation counts favour PCG from the coarsest grid on. A colleague times both on their laptop at N = 31 and finds Cholesky faster. Who is wrong? What does the cost model leave out, and how would you decide which to trust for N = 255? *(for discussion, judged with the rubric)*
+4. Your stopping rule ties the tolerance to h^2. Why is that the right shape, and what would go wrong at N = 255 with a fixed tolerance of 1e-6? With 1e-14? *(for discussion, judged with the rubric)*
+5. A sparse direct solver with a nested-dissection ordering factors this matrix in about N^3 operations instead of N^4. Which of your conclusions would change, and which would not? *(for discussion, judged with the rubric)*
+
+## Rubric
+
+For self-assessment, peer review or an instructor. It rewards supported claims; length, code volume and the number of plots earn nothing.
+
+| step | criterion | 0 | 1 | 2 |
+|---|---|---|---|---|
+| Question | States the question, the grids, the accuracy target, the stopping rule and the cost model before any result, and why the target is relative to the discretization error. | missing or vague | stated, but the target or the cost model is chosen after the results | stated, with why solving past the discretization error is wasted work |
+| Scales and estimate | Estimates Cholesky's operations at the finest grid before computing them, compares the estimate with the count, and sets the operations and memory of the three solvers side by side. | no estimate | an estimate without a method | an estimate from n p^2, compared with the count and with the iterative solvers' costs |
+| Model and assumptions | States what is modelled and assumed: the five-point stencil's O(h^2) error, the manufactured solution, the cost model (operations, not time), the starting guess x = 0. | none listed | listed | listed, with which ones could change the conclusion (timing instead of operations, a fill-reducing ordering, a better starting guess) |
+| Method choice | Reports the operations of all three solvers on every grid, the cheapest at both ends, the crossover, and the fitted exponents with the grids they were fitted on. | one solver or one grid | all solvers without the growth | operations, crossover and exponents, with the fit range |
+| Verification | Shows the discretization error's order, that every iterative solution meets the target, that the looser rule does not, that Cholesky's residual is at rounding level, and why the eigenvector test problem was avoided; keeps this separate from validation. | none, or mixed with validation | some checks | all, each with its number |
+| Validation | Compares the iteration counts' growth with theory (CG: N; SSOR with the right omega: N^1/2) and explains the gap, and shows what omega does. | absent | the counts without theory | counts against theory, with the pre-asymptotic gap and omega's effect explained |
+| Uncertainty and sensitivity | Re-checks the answer with twenty right-hand sides, reports whether the crossover holds and the break-even number of right-hand sides, and says what the cost model and the fit range leave uncertain. | absent | the re-check without its meaning | re-check, break-even and the model's limits |
+| Claims and limits | Every claim has its evidence; the validity range (this equation, the unit square, these three algorithms as written, N up to 255, operations not time) is stated; nothing is claimed for other PDEs, sparse direct solvers or wall-clock time. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+
+## Pilot
+
+Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+
+* one learner who has finished the scientific-computing course's units on convergence, dense linear algebra, sparse and iterative methods and PDE discretization (31 to 34), and has not seen this case
+* the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
+* an instructor scores the finished report with the rubric, blind to the time data
+* a transfer task afterwards on an unseen problem (the 1D-in-time heat equation with implicit steps on the same grid): does the learner tie the solver tolerance to the discretization error and compare solvers by a stated cost model?
+* decision rule: if the learner cannot finish milestone 2 in two sessions with this little scaffolding, or the rubric score on the transfer task is at the lowest level for method or verification, the scaffolding is revised (for example, by giving the sweep's structure)
+
+## Commands
+
+```
+tutor start poisson 1 work/m1        # milestone 1: the stage-1 holes
+tutor explain poisson work/m1        # tests, findings, where to start
+tutor case check work/m1 1               # milestone 1's hidden acceptance tests
+tutor case start poisson work/case      # milestones 2 and 3: all holes, study.jl, report.qmd
+tutor case check work/case 2
+tutor case check work/case 3             # acceptance, two clean runs of study(), the claim checker
+```

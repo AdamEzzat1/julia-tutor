@@ -1,0 +1,379 @@
+# Holes for the poisson project (the scicomp capstone, docs/CASES.md), in
+# teaching order.
+# stage: a hole is opened in every starter stage >= its stage. The capstone
+# has the least scaffolding of the scicomp cases: one stage, every hole
+# open from the start (the operator, the banded Cholesky factor and
+# solve, conjugate gradients, the SSOR preconditioner, preconditioned CG).
+# trivial: plausible-but-wrong bodies; `tutor holemap poisson --check`
+#   requires each to make at least one test fail.
+
+project = "poisson"
+package = "PoissonKit"
+stages = [1]
+
+[[hole]]
+id = "apply_laplacian"
+stage = 1
+kc = "matrix-free-operator"
+file = "src/PoissonKit.jl"
+summary = "apply_laplacian!(y, u, N): the five-point operator without forming A"
+trivial = [
+  # neighbours by k +- 1 alone: the end of one grid row wraps onto the next
+  """
+  s = 1.0 / grid_h(N)^2
+  for k in 1:N*N
+      v = 4 * u[k]
+      k > 1 && (v -= u[k-1])
+      k < N * N && (v -= u[k+1])
+      k > N && (v -= u[k-N])
+      k <= N * N - N && (v -= u[k+N])
+      y[k] = s * v
+  end
+  return y
+  """,
+  # the 1 / h^2 forgotten
+  """
+  for j in 1:N, i in 1:N
+      k = i + (j - 1) * N
+      v = 4 * u[k]
+      i > 1 && (v -= u[k-1])
+      i < N && (v -= u[k+1])
+      j > 1 && (v -= u[k-N])
+      j < N && (v -= u[k+N])
+      y[k] = v
+  end
+  return y
+  """,
+  # the one-dimensional diagonal 2 kept in two dimensions
+  """
+  s = 1.0 / grid_h(N)^2
+  for j in 1:N, i in 1:N
+      k = i + (j - 1) * N
+      v = 2 * u[k]
+      i > 1 && (v -= u[k-1])
+      i < N && (v -= u[k+1])
+      j > 1 && (v -= u[k-N])
+      j < N && (v -= u[k+N])
+      y[k] = s * v
+  end
+  return y
+  """,
+]
+
+[[hole]]
+id = "band_cholesky"
+stage = 1
+kc = "banded-factorization"
+file = "src/PoissonKit.jl"
+summary = "band_cholesky!(B): the Cholesky factor inside the band, fill-in included"
+trivial = [
+  # each column scaled, the trailing update never done
+  """
+  n = size(B, 2)
+  p = size(B, 1) - 1
+  for k in 1:n
+      B[1, k] > 0 || throw(ArgumentError("band_cholesky!: pivot not positive"))
+      lkk = sqrt(B[1, k])
+      B[1, k] = lkk
+      for d in 1:min(p, n - k)
+          B[d+1, k] /= lkk
+      end
+  end
+  return B
+  """,
+  # the update skips entries that are zero in A: no fill-in
+  """
+  p = size(B, 1) - 1
+  n = size(B, 2)
+  for k in 1:n
+      B[1, k] > 0 || throw(ArgumentError("band_cholesky!: pivot not positive"))
+      lkk = sqrt(B[1, k])
+      B[1, k] = lkk
+      m = min(p, n - k)
+      for d in 1:m
+          B[d+1, k] /= lkk
+      end
+      for dj in 1:m
+          j = k + dj
+          for di in dj:m
+              iszero(B[di-dj+1, j]) && continue
+              B[di-dj+1, j] -= B[di+1, k] * B[dj+1, k]
+          end
+      end
+  end
+  return B
+  """,
+  # no pivot check: a negative pivot reaches sqrt (a DomainError)
+  """
+  p = size(B, 1) - 1
+  n = size(B, 2)
+  for k in 1:n
+      lkk = sqrt(B[1, k])
+      B[1, k] = lkk
+      m = min(p, n - k)
+      for d in 1:m
+          B[d+1, k] /= lkk
+      end
+      for dj in 1:m
+          j = k + dj
+          for di in dj:m
+              B[di-dj+1, j] -= B[di+1, k] * B[dj+1, k]
+          end
+      end
+  end
+  return B
+  """,
+]
+
+[[hole]]
+id = "band_solve"
+stage = 1
+kc = "triangular-solves"
+file = "src/PoissonKit.jl"
+summary = "band_solve!(x, L, b): forward then back substitution with the band factor"
+trivial = [
+  # forward substitution only: solves L y = b, not L L' x = b
+  """
+  n = size(L, 2)
+  p = size(L, 1) - 1
+  x !== b && copyto!(x, b)
+  for k in 1:n
+      x[k] /= L[1, k]
+      for d in 1:min(p, n - k)
+          x[k+d] -= L[d+1, k] * x[k]
+      end
+  end
+  return x
+  """,
+  # back substitution without the division by the diagonal
+  """
+  n = size(L, 2)
+  p = size(L, 1) - 1
+  x !== b && copyto!(x, b)
+  for k in 1:n
+      x[k] /= L[1, k]
+      for d in 1:min(p, n - k)
+          x[k+d] -= L[d+1, k] * x[k]
+      end
+  end
+  for k in n:-1:1
+      s = x[k]
+      for d in 1:min(p, n - k)
+          s -= L[d+1, k] * x[k+d]
+      end
+      x[k] = s
+  end
+  return x
+  """,
+  # back substitution run from the first row (uses entries not yet solved)
+  """
+  n = size(L, 2)
+  p = size(L, 1) - 1
+  x !== b && copyto!(x, b)
+  for k in 1:n
+      x[k] /= L[1, k]
+      for d in 1:min(p, n - k)
+          x[k+d] -= L[d+1, k] * x[k]
+      end
+  end
+  for k in 1:n
+      s = x[k]
+      for d in 1:min(p, n - k)
+          s -= L[d+1, k] * x[k+d]
+      end
+      x[k] = s / L[1, k]
+  end
+  return x
+  """,
+]
+
+[[hole]]
+id = "cg"
+stage = 1
+kc = "krylov-methods"
+file = "src/PoissonKit.jl"
+summary = "cg!(x, applyA!, b; tol, maxit): conjugate gradients, matrix-free"
+trivial = [
+  # steepest descent: the search direction is always the residual
+  """
+  n = length(b)
+  r = Vector{Float64}(undef, n)
+  q = Vector{Float64}(undef, n)
+  applyA!(q, x)
+  r .= b .- q
+  stop = tol * norm_loop(b)
+  it = 0
+  while norm_loop(r) > stop && it < maxit
+      applyA!(q, r)
+      alpha = dot_loop(r, r) / dot_loop(r, q)
+      x .+= alpha .* r
+      r .-= alpha .* q
+      it += 1
+  end
+  return it
+  """,
+  # the test after the step: always at least one iteration
+  """
+  n = length(b)
+  r = Vector{Float64}(undef, n)
+  q = Vector{Float64}(undef, n)
+  applyA!(q, x)
+  r .= b .- q
+  p = copy(r)
+  rr = dot_loop(r, r)
+  stop = tol * norm_loop(b)
+  it = 0
+  while it < maxit
+      applyA!(q, p)
+      alpha = rr / dot_loop(p, q)
+      x .+= alpha .* p
+      r .-= alpha .* q
+      rr_new = dot_loop(r, r)
+      p .= r .+ (rr_new / rr) .* p
+      rr = rr_new
+      it += 1
+      sqrt(rr) <= stop && break
+  end
+  return it
+  """,
+  # the squared residual compared with tol * norm(b)
+  """
+  n = length(b)
+  r = Vector{Float64}(undef, n)
+  q = Vector{Float64}(undef, n)
+  applyA!(q, x)
+  r .= b .- q
+  p = copy(r)
+  rr = dot_loop(r, r)
+  stop = tol * norm_loop(b)
+  it = 0
+  while rr > stop && it < maxit
+      applyA!(q, p)
+      alpha = rr / dot_loop(p, q)
+      x .+= alpha .* p
+      r .-= alpha .* q
+      rr_new = dot_loop(r, r)
+      p .= r .+ (rr_new / rr) .* p
+      rr = rr_new
+      it += 1
+  end
+  return it
+  """,
+]
+
+[[hole]]
+id = "ssor_apply"
+stage = 1
+kc = "preconditioning"
+file = "src/PoissonKit.jl"
+summary = "ssor_apply!(z, r, N, omega): z = M^-1 r for the SSOR preconditioner"
+trivial = [
+  # the forward sweep alone (SOR as a preconditioner): not symmetric
+  """
+  s = 1.0 / grid_h(N)^2
+  d = 4s / omega
+  for j in 1:N, i in 1:N
+      k = i + (j - 1) * N
+      v = r[k]
+      i > 1 && (v += s * z[k-1])
+      j > 1 && (v += s * z[k-N])
+      z[k] = v / d
+  end
+  return z
+  """,
+  # Jacobi: divide by the diagonal
+  """
+  s = 1.0 / grid_h(N)^2
+  for k in 1:N*N
+      z[k] = r[k] / (4s)
+  end
+  return z
+  """,
+  # the middle scaling by D alone, without (2 - omega) / omega
+  """
+  s = 1.0 / grid_h(N)^2
+  d = 4s / omega
+  for j in 1:N, i in 1:N
+      k = i + (j - 1) * N
+      v = r[k]
+      i > 1 && (v += s * z[k-1])
+      j > 1 && (v += s * z[k-N])
+      z[k] = v / d
+  end
+  for k in 1:N*N
+      z[k] *= 4s
+  end
+  for j in N:-1:1, i in N:-1:1
+      k = i + (j - 1) * N
+      v = z[k]
+      i < N && (v += s * z[k+1])
+      j < N && (v += s * z[k+N])
+      z[k] = v / d
+  end
+  return z
+  """,
+]
+
+[[hole]]
+id = "pcg"
+stage = 1
+kc = "preconditioning"
+file = "src/PoissonKit.jl"
+summary = "pcg!(x, applyA!, applyM!, b; tol, maxit): preconditioned conjugate gradients"
+trivial = [
+  # the preconditioner ignored: plain CG
+  """
+  return cg!(x, applyA!, b; tol, maxit)
+  """,
+  # stopped on the preconditioned residual sqrt(r . z)
+  """
+  n = length(b)
+  r = Vector{Float64}(undef, n)
+  q = Vector{Float64}(undef, n)
+  z = Vector{Float64}(undef, n)
+  applyA!(q, x)
+  r .= b .- q
+  applyM!(z, r)
+  p = copy(z)
+  rz = dot_loop(r, z)
+  stop = tol * norm_loop(b)
+  it = 0
+  while sqrt(rz) > stop && it < maxit
+      applyA!(q, p)
+      alpha = rz / dot_loop(p, q)
+      x .+= alpha .* p
+      r .-= alpha .* q
+      applyM!(z, r)
+      rz_new = dot_loop(r, z)
+      p .= z .+ (rz_new / rz) .* p
+      rz = rz_new
+      it += 1
+  end
+  return it
+  """,
+  # z = M^-1 r computed once, at the start
+  """
+  n = length(b)
+  r = Vector{Float64}(undef, n)
+  q = Vector{Float64}(undef, n)
+  z = Vector{Float64}(undef, n)
+  applyA!(q, x)
+  r .= b .- q
+  applyM!(z, r)
+  p = copy(z)
+  rz = dot_loop(r, z)
+  stop = tol * norm_loop(b)
+  it = 0
+  while norm_loop(r) > stop && it < maxit
+      applyA!(q, p)
+      alpha = rz / dot_loop(p, q)
+      x .+= alpha .* p
+      r .-= alpha .* q
+      rz_new = dot_loop(r, z)
+      p .= z .+ (rz_new / rz) .* p
+      rz = rz_new
+      it += 1
+  end
+  return it
+  """,
+]

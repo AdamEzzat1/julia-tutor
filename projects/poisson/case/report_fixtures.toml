@@ -1,0 +1,102 @@
+# Report fixtures for the claim checker (`tutor case verify poisson`).
+# Each is the reference report with `find[i]` replaced by `replace[i]`
+# (first occurrence), checked against the reference study's values. The
+# checker must give exactly the finding codes in `expect`, no more, no
+# fewer. `rerun_differs` names a claim whose value the simulated second
+# run changes by one ulp (or, for a word, to another word).
+
+[[fixture]]
+name = "wrong-iteration-count"
+find = ["58{claim:its_pcg_max}"]
+replace = ["57{claim:its_pcg_max}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "integer-for-a-decimal"
+# 134.21 MB written as 134: an integer without a point must be exact.
+find = ["134.2{claim:mem_chol_mb}"]
+replace = ["134{claim:mem_chol_mb}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "large-count-rounded-wrongly"
+# 4.3167e9 rounds to 4.32e9; 4.31e9 is off by more than half a unit.
+find = ["4.32e9{claim:flops_chol_max}"]
+replace = ["4.31e9{claim:flops_chol_max}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "exponent-quoted-as-theory"
+# The fitted exponent is 3.96; writing the theory's 4 is an exact integer
+# that the study did not measure.
+find = ["N^3.96{claim:slope_chol}"]
+replace = ["N^4{claim:slope_chol}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "too-coarse"
+# min_digits = 3 for disc_order: 2.0 is within half a unit of 1.99999 but
+# has two significant digits.
+find = ["2.000{claim:disc_order}"]
+replace = ["2.0{claim:disc_order}"]
+expect = ["claim-too-coarse"]
+
+[[fixture]]
+name = "wrong-word"
+find = ["fails{claim:robust_holds}"]
+replace = ["holds{claim:robust_holds}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "word-not-allowed"
+# robust_best_max compares Cholesky and PCG only: "cg" is not one of its words.
+find = ["pcg{claim:robust_best_max}"]
+replace = ["cg{claim:robust_best_max}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "value-in-inline-code"
+find = ["2.6e-11{claim:chol_resid}"]
+replace = ["`{julia} S[\"chol_resid\"]`{claim:chol_resid}"]
+expect = ["claim-no-value"]
+
+[[fixture]]
+name = "unknown-claim"
+find = ["each about twice as costly"]
+replace = ["each 1.81{claim:pcg_iter_cost} times as costly"]
+expect = ["claim-unknown"]
+
+[[fixture]]
+name = "missing-section"
+find = ["## Verification"]
+replace = ["### Verification"]
+# The section's text now belongs to Method choice: the section is missing
+# and its claims are in the wrong section.
+expect = ["claim-wrong-section", "section-missing"]
+
+[[fixture]]
+name = "split-evidence"
+# The crossover moved to a paragraph of its own, away from the iteration
+# counts behind it.
+find = ["560{claim:its_cg_max} on the finest, and CG overtakes Cholesky from"]
+replace = ["560{claim:its_cg_max} on the finest.\n\nCG overtakes Cholesky from"]
+expect = ["evidence-split"]
+
+[[fixture]]
+name = "missing-claim-and-evidence"
+find = ["1{claim:its_sine} iteration on any grid"]
+replace = ["one iteration on any grid"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "estimate-missing"
+find = ["4.2e9{estimate:flops_chol_max}"]
+replace = ["4.2e9"]
+expect = ["estimate-missing"]
+
+[[fixture]]
+name = "not-reproducible"
+find = []
+replace = []
+rerun_differs = "ratio_worst"
+expect = ["not-reproducible"]

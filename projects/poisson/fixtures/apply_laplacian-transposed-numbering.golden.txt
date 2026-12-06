@@ -1,0 +1,34 @@
+== tutor explain: poisson, stage 1 ==
+
+Start here: hole `apply_laplacian` at src/PoissonKit.jl:116
+  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: matrix-free-operator.
+
+Tests: 3/6 testsets pass
+  FAIL apply_laplacian  [0 failed, 1 errored; depends on: apply_laplacian]
+       test/runtests.jl:32 ERROR BoundsError([0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], (10,))
+  FAIL cg  [0 failed, 1 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]
+       test/runtests.jl:112 ERROR BoundsError([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  …  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], (226,))
+  FAIL pcg  [1 failed, 2 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]
+       test/runtests.jl:189 ERROR BoundsError([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0  …  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], (226,))
+       test/runtests.jl:190 FAIL relerr(x1, x2) < 1.0e-12  evaluated: NaN < 1.0e-12
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. apply_laplacian    1.0   implemented  failing-deps=3 passing-deps=0  src/PoissonKit.jl:116
+  2. cg                 0.82  implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243
+  3. band_solve         0.67  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:203
+  4. band_cholesky      0.58  implemented  failing-deps=2 passing-deps=2  src/PoissonKit.jl:170
+  5. pcg                0.58  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330
+  6. ssor_apply         0.41  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations apply_laplacian!(N = 31): error: BoundsError: attempt to access 961-element Vector{Float64} at index [962]
+  allocations band_cholesky!(N = 31): 0  (reference 0)
+  allocations band_solve!(N = 31): 0  (reference 0)
+  allocations cg!(N = 31, tol 1e-6): error: BoundsError: attempt to access 961-element Vector{Float64} at index [962]
+  allocations pcg!(N = 31, SSOR, tol 1e-6): error: BoundsError: attempt to access 961-element Vector{Float64} at index [962]
+  allocations ssor_apply!(N = 31): 0  (reference 0)
+  JET: not used by this project's measurements

@@ -1,0 +1,44 @@
+---
+title: "Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters"
+author: "Your name"
+format: html
+---
+
+<!--
+How this report is checked (`tutor case check <dir> 2`):
+
+* One `## ` section per step of the method, with exactly these headings
+  (a longer heading that starts with one is fine).
+* Every number you quote from your study is tagged right after it:
+  `58{claim:its_pcg_max}`, `pcg{claim:best_max}`. The checker compares it
+  with what your study() returned: half a unit in the last digit you wrote
+  is allowed, nothing more; integers written without a point must be exact
+  (write 134.2, not 134, for a value of 134.21). Write numbers, not inline
+  code: the checker does not run Quarto. Large counts can be written as
+  4.32e9.
+* Some claims must sit together in one paragraph. `tutor case show
+  poisson` lists every claim, its section and the required evidence.
+* Your estimate of Cholesky's operations at the finest grid goes in the
+  Scales section with an {estimate:flops_chol_max} tag, written before you
+  count. It is never graded; the check prints it next to the count.
+
+This capstone gives no prompts inside the sections: what each one needs
+is in the rubric (`tutor case show poisson --rubric`). No software grades
+the reasoning.
+-->
+
+## Question
+
+## Scales and estimate
+
+## Model and assumptions
+
+## Method choice
+
+## Verification
+
+## Validation
+
+## Uncertainty and sensitivity
+
+## Claims and limits

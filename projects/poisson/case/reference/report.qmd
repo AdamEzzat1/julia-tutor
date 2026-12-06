@@ -1,0 +1,138 @@
+---
+title: "Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters"
+author: "Reference report (julia-tutor authors)"
+format: html
+---
+
+<!--
+The reference report. `tutor case verify poisson` checks that it has no
+findings against the reference study(), and the report fixtures
+(case/report_fixtures.toml) are small edits of it, each with the findings
+it must produce. Change a number here only after re-running the study.
+-->
+
+## Question
+
+The equation -Δu = f on the unit square, u = 0 on the boundary, is
+discretized by the five-point stencil on N x N interior points, from
+N = 15{claim:n_min} to N = 255{claim:n_max} in 5{claim:n_grids} grids
+(N + 1 doubling each time), the finest with 65025{claim:unknowns_max}
+unknowns. The manufactured solution (x - x^2)(y - y^4) has an O(h^2)
+discretization error. A solve counts as accurate enough when its
+algebraic error (its distance from the exact solution of the discrete
+system) is at most 0.1{claim:target} times the discretization error: more
+accuracy than that is not in the model. The iterative solvers stop at a
+relative residual of 0.1{claim:tol_factor} h^2. Cost is the number of
+floating-point operations by the fixed cost model in study.jl, not time.
+The question: which of banded Cholesky, conjugate gradients (CG) and CG
+preconditioned by SSOR (PCG) reaches that accuracy with the fewest
+operations at each grid, how does each cost grow with N, and does the
+answer survive 20{claim:n_rhs} right-hand sides sharing one matrix? The
+rules were fixed before any solve.
+
+## Scales and estimate
+
+At the finest grid the matrix has n = N^2 unknowns and bandwidth p = N.
+Cholesky updates a triangle of about p^2 / 2 band entries for each of the
+n columns, two operations each, so before counting I estimated n p^2 =
+4.2e9{estimate:flops_chol_max} operations. The count is
+4.32e9{claim:flops_chol_max}, against 5.83e8{claim:flops_cg_max} for CG
+and 1.11e8{claim:flops_pcg_max} for PCG.
+
+The memory differs more than the work. The factor fills the whole band,
+N + 1 values per column, so Cholesky keeps 134.2{claim:mem_chol_mb} MB at
+the finest grid, where PCG keeps six vectors, 3.12{claim:mem_pcg_mb} MB.
+
+## Model and assumptions
+
+The stencil is exact on the x-part of the solution (a quadratic) and makes
+an error of order h^2 on the y^4 term. The discretization error divided by
+h^2 is 0.03125{claim:disc_const} at the finest grid, and it is the same at
+every grid to three digits, so the error is a fixed constant times h^2
+over this range. The cost model counts each multiply, add, divide and
+square root once and ignores memory traffic, so it compares the
+algorithms, not their implementations on a given machine. The iterative
+solvers start from zero; a better starting guess would lower their counts.
+
+## Method choice
+
+The cheapest solver is pcg{claim:best_min} on the coarsest grid and
+pcg{claim:best_max} on the finest, where Cholesky needs
+38.9{claim:speedup_max} times its operations. On the coarsest grid the
+three are close, and Cholesky is still cheaper than plain CG.
+
+CG's iterations grow from 24{claim:its_cg_min} on the coarsest grid to
+560{claim:its_cg_max} on the finest, and CG overtakes Cholesky from
+N = 31{claim:cross_cg_chol} on. PCG needs 8{claim:its_pcg_min}
+iterations on the coarsest grid and 58{claim:its_pcg_max} on the finest,
+each about twice as costly as a CG iteration.
+
+Fitted on N = 63 to 255, Cholesky's operations grow like
+N^3.96{claim:slope_chol}, CG's like N^3.12{claim:slope_cg} and PCG's like
+N^2.65{claim:slope_pcg}. Cholesky is close to the n p^2 = N^4 of the
+estimate; the iterative solvers' exponents are 2 (the work per iteration,
+N^2) plus the growth of their iteration counts.
+
+## Verification
+
+The discretization error falls with order 2.000{claim:disc_order} in h
+over all five grids, as the stencil's truncation error predicts. The
+Cholesky solutions have a relative residual of at most
+2.6e-11{claim:chol_resid}, rounding for a factor of this size, so they
+serve as the discrete solution against which the iterative errors are
+measured.
+
+With the stop at 0.1 h^2, the largest algebraic error of either iterative
+solver on any grid is 0.031{claim:ratio_worst} of the discretization
+error, inside the target. Stopping at h^2 instead is not enough: on the
+coarsest grid the error reaches 0.48{claim:ratio_loose} of the
+discretization error.
+
+The right-hand side was chosen with care. With sin(pi x) sin(2 pi y),
+which is an eigenvector of the five-point matrix, CG converges in
+1{claim:its_sine} iteration on any grid, so a study on it would have
+measured nothing about CG.
+
+## Validation
+
+CG's iteration count should grow like the square root of the condition
+number, which grows like N^2, times the logarithm of one over the
+tolerance. The tolerance shrinks like h^2, which adds about 0.16 to the
+exponent near N = 127. The fitted exponent is 1.13{claim:its_slope_cg},
+against 1.16 predicted. SSOR with the optimal omega lowers the
+condition number's growth to N, which predicts 0.5 plus 0.16; the fitted
+exponent is 0.66{claim:its_slope_pcg}. The preconditioner needs its
+omega: with omega = 1 (symmetric Gauss-Seidel) PCG takes
+224{claim:its_gs_max} iterations on the finest grid instead of 58.
+
+## Uncertainty and sensitivity
+
+With one right-hand side PCG needs fewer operations than Cholesky from
+N = 15{claim:cross_pcg_chol} on, that is on every grid. With the twenty
+right-hand sides, Cholesky factors once and each further solve costs only
+about 4 n p operations, and PCG wins only from N = 127{claim:robust_cross}
+on: the crossover does not hold, the answer fails{claim:robust_holds}
+the check. At the finest grid PCG would need about 95.3{claim:kstar_max}
+right-hand sides to lose to Cholesky.
+
+At the finest grid the twenty right-hand sides cost Cholesky
+5.58e9{claim:robust_flops_chol_max} operations and PCG
+2.23e9{claim:robust_flops_pcg_max}, so pcg{claim:robust_best_max} still
+needs fewer there. The cost model is the main uncertainty: it ignores
+memory traffic and caches, which can reorder solvers whose counts are
+close, as on the coarsest grid; only timing on a given machine would
+settle that. The exponents are fitted on three grids and describe this
+range only.
+
+## Claims and limits
+
+For one right-hand side, SSOR-preconditioned CG reaches the
+discretization error's accuracy with the fewest operations on every grid
+tested, and its advantage grows with N; plain CG overtakes banded
+Cholesky from N = 31. With twenty right-hand sides the direct solver wins
+up to N = 63. These claims hold for the 2D Poisson equation on the unit
+square with the five-point stencil, for these three algorithms as written
+(a banded factorization without reordering), for operation counts rather
+than time, and for N up to 255{claim:valid_n_max}. Nothing is claimed for
+other equations, for sparse direct solvers with fill-reducing orderings,
+or for wall-clock time.
