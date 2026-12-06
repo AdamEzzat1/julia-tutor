@@ -1,0 +1,102 @@
+# Report fixtures for the claim checker (`tutor case verify sindy`).
+# Each is the reference report with `find[i]` replaced by `replace[i]`
+# (first occurrence), checked against the reference study's values. The
+# checker must give exactly the finding codes in `expect`, no more, no
+# fewer. `rerun_differs` names a claim whose value the simulated second
+# run changes by one ulp (or, for a word, to another word).
+
+[[fixture]]
+name = "wrong-integer-count"
+find = ["3{claim:rec_fd_next}"]
+replace = ["4{claim:rec_fd_next}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "rounded-wrongly"
+# 0.2133 rounds to 0.21; 0.22 is off by more than half a unit.
+find = ["0.21{claim:fdr_fd_mid}"]
+replace = ["0.22{claim:fdr_fd_mid}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "too-coarse"
+# min_digits = 3 for y_coef_fd: -1.0 is within half a unit of -0.9996 but
+# has two significant digits.
+find = ["-0.9996{claim:y_coef_fd}"]
+replace = ["-1.0{claim:y_coef_fd}"]
+expect = ["claim-too-coarse"]
+
+[[fixture]]
+name = "wrong-word"
+# The cliffs are equal; "sg" is an allowed word, but wrong.
+find = ["tie{claim:choice}"]
+replace = ["sg{claim:choice}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "word-not-allowed"
+# Words are compared ignoring case; "smoothing" is not one of fd, sg, tie.
+find = ["sg{claim:robust_choice}"]
+replace = ["smoothing{claim:robust_choice}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "hyphenated-value"
+# The trap the template warns about: "degree-3" is read as the word
+# degree-3, not as the number 3.
+find = ["library of degree 3{claim:robust_degree}"]
+replace = ["degree-3{claim:robust_degree}"]
+expect = ["claim-no-value"]
+
+[[fixture]]
+name = "value-in-inline-code"
+find = ["0.05{claim:cliff_clean}"]
+replace = ["`{julia} S[\"cliff_clean\"]`{claim:cliff_clean}"]
+expect = ["claim-no-value"]
+
+[[fixture]]
+name = "unknown-claim"
+find = ["twenty times\nsmaller"]
+replace = ["19.5{claim:noise_ratio} times\nsmaller"]
+expect = ["claim-unknown"]
+
+[[fixture]]
+name = "missing-section"
+find = ["## Verification"]
+replace = ["### Verification"]
+# The section's text now belongs to Method choice: the section is missing
+# and its claims are in the wrong section.
+expect = ["claim-wrong-section", "section-missing"]
+
+[[fixture]]
+name = "split-evidence"
+# The clean-library cliff moved to a paragraph of its own, away from the
+# noisy cliff it is compared with.
+find = ["central differences recover up to\n0.05{claim:cliff_clean}"]
+replace = ["central differences recover up to\n0.05{claim:cliff_clean}.\n\nBefore, it was"]
+expect = ["evidence-split"]
+
+[[fixture]]
+name = "missing-claim-and-evidence"
+find = ["at most 9.8e-5{claim:rk4_diff}, far below"]
+replace = ["very little, far below"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "tag-in-comment-is-not-a-claim"
+find = ["1.7e-13{claim:exact_coef_err}"]
+replace = ["1.7e-13 <!-- {claim:exact_coef_err} -->"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "estimate-missing"
+find = ["5.2e1{estimate:fd_noise_x}"]
+replace = ["5.2e1"]
+expect = ["estimate-missing"]
+
+[[fixture]]
+name = "not-reproducible"
+find = []
+replace = []
+rerun_differs = "valid_coef_err"
+expect = ["not-reproducible"]

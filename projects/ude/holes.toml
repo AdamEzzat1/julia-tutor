@@ -1,0 +1,459 @@
+# Holes for the ude project (the sciml course's missing-physics case,
+# docs/CASES.md), in teaching order.
+# stage: a hole is opened in every starter stage >= its stage. Stage 1 is
+# the model: the network, its reverse mode, the UDE's right-hand side and
+# its reverse mode, one RK4 step. Stage 2 opens everything: the loss with
+# its exact gradient by a discrete adjoint, Adam and BFGS.
+# trivial: plausible-but-wrong bodies; `tutor holemap ude --check`
+#   requires each to make at least one test fail.
+
+project = "ude"
+package = "UdeKit"
+stages = [1, 2]
+
+[[hole]]
+id = "network"
+stage = 1
+kc = "network-layout"
+file = "src/UdeKit.jl"
+summary = "network(w, u): two rbf layers of 5 units and a linear output, from one weight vector"
+trivial = [
+  # W1 read row by row instead of column by column
+  """
+  x, y = u[1], u[2]
+  h1 = ntuple(i -> rbf(w[2i-1] * x + w[2i] * y + w[10+i]), 5)
+  h2 = ntuple(5) do i
+      z = w[40+i]
+      for j in 1:5
+          z += w[15+i+5*(j-1)] * h1[j]
+      end
+      rbf(z)
+  end
+  o1, o2 = w[56], w[57]
+  for j in 1:5
+      o1 += w[46+2*(j-1)] * h2[j]
+      o2 += w[47+2*(j-1)] * h2[j]
+  end
+  return (o1, o2)
+  """,
+  # the activation applied to the output layer as well
+  """
+  x, y = u[1], u[2]
+  h1 = ntuple(i -> rbf(w[i] * x + w[5+i] * y + w[10+i]), 5)
+  h2 = ntuple(5) do i
+      z = w[40+i]
+      for j in 1:5
+          z += w[15+i+5*(j-1)] * h1[j]
+      end
+      rbf(z)
+  end
+  o1, o2 = w[56], w[57]
+  for j in 1:5
+      o1 += w[46+2*(j-1)] * h2[j]
+      o2 += w[47+2*(j-1)] * h2[j]
+  end
+  return (rbf(o1), rbf(o2))
+  """,
+  # the hidden biases left out
+  """
+  x, y = u[1], u[2]
+  h1 = ntuple(i -> rbf(w[i] * x + w[5+i] * y), 5)
+  h2 = ntuple(5) do i
+      z = 0.0
+      for j in 1:5
+          z += w[15+i+5*(j-1)] * h1[j]
+      end
+      rbf(z)
+  end
+  o1, o2 = w[56], w[57]
+  for j in 1:5
+      o1 += w[46+2*(j-1)] * h2[j]
+      o2 += w[47+2*(j-1)] * h2[j]
+  end
+  return (o1, o2)
+  """,
+]
+
+[[hole]]
+id = "network_pullback"
+stage = 1
+kc = "reverse-mode"
+file = "src/UdeKit.jl"
+summary = "network_pullback!(gw, w, u, ob): reverse mode through the network, adding into gw"
+trivial = [
+  # the weights' gradient only (the state gradient left at zero)
+  """
+  return (0.0, 0.0)
+  """,
+  # rbf' with the wrong sign: the descent direction becomes ascent
+  """
+  x, y = u[1], u[2]
+  z1 = ntuple(i -> w[i] * x + w[5+i] * y + w[10+i], 5)
+  h1 = map(rbf, z1)
+  z2 = ntuple(5) do i
+      z = w[40+i]
+      for j in 1:5
+          z += w[15+i+5*(j-1)] * h1[j]
+      end
+      z
+  end
+  h2 = map(rbf, z2)
+  ob1, ob2 = ob[1], ob[2]
+  for j in 1:5
+      gw[46+2*(j-1)] += ob1 * h2[j]
+      gw[47+2*(j-1)] += ob2 * h2[j]
+  end
+  gw[56] += ob1
+  gw[57] += ob2
+  zb2 = ntuple(j -> (w[46+2*(j-1)] * ob1 + w[47+2*(j-1)] * ob2) * 2 * z2[j] * exp(-z2[j]^2), 5)
+  for i in 1:5
+      gw[40+i] += zb2[i]
+      for j in 1:5
+          gw[15+i+5*(j-1)] += zb2[i] * h1[j]
+      end
+  end
+  zb1 = ntuple(5) do j
+      s = 0.0
+      for i in 1:5
+          s += w[15+i+5*(j-1)] * zb2[i]
+      end
+      s * 2 * z1[j] * exp(-z1[j]^2)
+  end
+  xb, yb = 0.0, 0.0
+  for i in 1:5
+      gw[i] += zb1[i] * x
+      gw[5+i] += zb1[i] * y
+      gw[10+i] += zb1[i]
+      xb += zb1[i] * w[i]
+      yb += zb1[i] * w[5+i]
+  end
+  return (xb, yb)
+  """,
+  # gw overwritten instead of added to
+  """
+  fill!(gw, 0.0)
+  x, y = u[1], u[2]
+  z1 = ntuple(i -> w[i] * x + w[5+i] * y + w[10+i], 5)
+  h1 = map(rbf, z1)
+  z2 = ntuple(5) do i
+      z = w[40+i]
+      for j in 1:5
+          z += w[15+i+5*(j-1)] * h1[j]
+      end
+      z
+  end
+  h2 = map(rbf, z2)
+  ob1, ob2 = ob[1], ob[2]
+  for j in 1:5
+      gw[46+2*(j-1)] += ob1 * h2[j]
+      gw[47+2*(j-1)] += ob2 * h2[j]
+  end
+  gw[56] += ob1
+  gw[57] += ob2
+  zb2 = ntuple(j -> (w[46+2*(j-1)] * ob1 + w[47+2*(j-1)] * ob2) * drbf(z2[j]), 5)
+  for i in 1:5
+      gw[40+i] += zb2[i]
+      for j in 1:5
+          gw[15+i+5*(j-1)] += zb2[i] * h1[j]
+      end
+  end
+  zb1 = ntuple(5) do j
+      s = 0.0
+      for i in 1:5
+          s += w[15+i+5*(j-1)] * zb2[i]
+      end
+      s * drbf(z1[j])
+  end
+  xb, yb = 0.0, 0.0
+  for i in 1:5
+      gw[i] += zb1[i] * x
+      gw[5+i] += zb1[i] * y
+      gw[10+i] += zb1[i]
+      xb += zb1[i] * w[i]
+      yb += zb1[i] * w[5+i]
+  end
+  return (xb, yb)
+  """,
+]
+
+[[hole]]
+id = "rhs"
+stage = 1
+kc = "known-plus-learned"
+file = "src/UdeKit.jl"
+summary = "rhs(m::UDE, w, u): the known growth and death terms plus the network"
+trivial = [
+  # the known terms forgotten: a neural ODE
+  """
+  return network(w, u)
+  """,
+  # the unit's rates hard-coded instead of the model's
+  """
+  n = network(w, u)
+  return (1.3 * u[1] + n[1], -1.8 * u[2] + n[2])
+  """,
+  # death written as growth
+  """
+  n = network(w, u)
+  return (m.alpha * u[1] + n[1], m.gamma * u[2] + n[2])
+  """,
+]
+
+[[hole]]
+id = "rhs_pullback"
+stage = 1
+kc = "reverse-mode"
+file = "src/UdeKit.jl"
+summary = "rhs_pullback!(gw, m::UDE, w, u, kb): the network's reverse mode plus the known terms' derivative"
+trivial = [
+  # the known terms' derivative left out
+  """
+  return network_pullback!(gw, w, u, kb)
+  """,
+  # the death term's sign lost
+  """
+  b = network_pullback!(gw, w, u, kb)
+  return (b[1] + m.alpha * kb[1], b[2] + m.gamma * kb[2])
+  """,
+  # the cotangents crossed
+  """
+  b = network_pullback!(gw, w, u, kb)
+  return (b[1] + m.alpha * kb[2], b[2] - m.gamma * kb[1])
+  """,
+]
+
+[[hole]]
+id = "rk4_step"
+stage = 1
+kc = "runge-kutta-stages"
+file = "src/UdeKit.jl"
+summary = "rk4_step(f, u, h): one classical Runge-Kutta step"
+trivial = [
+  # Euler
+  """
+  k = f(u)
+  return (u[1] + h * k[1], u[2] + h * k[2])
+  """,
+  # equal weights
+  """
+  k1 = f(u)
+  k2 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+  k3 = f((u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2]))
+  k4 = f((u[1] + h * k3[1], u[2] + h * k3[2]))
+  return (u[1] + h / 4 * (k1[1] + k2[1] + k3[1] + k4[1]), u[2] + h / 4 * (k1[2] + k2[2] + k3[2] + k4[2]))
+  """,
+  # the third stage built from k1 instead of k2
+  """
+  k1 = f(u)
+  k2 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+  k3 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+  k4 = f((u[1] + h * k3[1], u[2] + h * k3[2]))
+  return (u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+          u[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]))
+  """,
+]
+
+[[hole]]
+id = "loss_and_gradient"
+stage = 2
+kc = "discrete-adjoint"
+file = "src/UdeKit.jl"
+summary = "loss_and_gradient(m, w, data, h, every): the fitting loss and its exact gradient by a discrete adjoint"
+trivial = [
+  # the loss right, the gradient zero
+  """
+  K = size(data, 2)
+  us = trajectory(u -> rhs(m, w, u), (data[1, 1], data[2, 1]), h, (K - 1) * every)
+  L = 0.0
+  for k in 1:K
+      u = us[(k-1)*every+1]
+      L += (u[1] - data[1, k])^2 + (u[2] - data[2, k])^2
+  end
+  return L / (2K), zeros(length(w))
+  """,
+  # the gradient of each observation's residual through the network at
+  # that observation only, as if the state did not depend on earlier weights
+  """
+  K = size(data, 2)
+  us = trajectory(u -> rhs(m, w, u), (data[1, 1], data[2, 1]), h, (K - 1) * every)
+  L = 0.0
+  g = zeros(length(w))
+  for k in 1:K
+      u = us[(k-1)*every+1]
+      r = (u[1] - data[1, k], u[2] - data[2, k])
+      L += r[1]^2 + r[2]^2
+      rhs_pullback!(g, m, w, u, (2 * h * every * r[1] / (2K), 2 * h * every * r[2] / (2K)))
+  end
+  return L / (2K), g
+  """,
+  # the stage cotangents not passed back to the earlier stages
+  """
+  K = size(data, 2)
+  nsteps = (K - 1) * every
+  f = u -> rhs(m, w, u)
+  us = trajectory(f, (data[1, 1], data[2, 1]), h, nsteps)
+  N = 2K
+  L = 0.0
+  for k in 1:K
+      u = us[(k-1)*every+1]
+      L += (u[1] - data[1, k])^2 + (u[2] - data[2, k])^2
+  end
+  L /= N
+  g = zeros(length(w))
+  ub = (0.0, 0.0)
+  for n in nsteps:-1:0
+      if n % every == 0
+          k = n ÷ every + 1
+          u = us[n+1]
+          ub = (ub[1] + 2 * (u[1] - data[1, k]) / N, ub[2] + 2 * (u[2] - data[2, k]) / N)
+      end
+      n == 0 && break
+      u = us[n]
+      k1 = f(u)
+      a2 = (u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2])
+      k2 = f(a2)
+      a3 = (u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2])
+      k3 = f(a3)
+      a4 = (u[1] + h * k3[1], u[2] + h * k3[2])
+      b4 = rhs_pullback!(g, m, w, a4, (h / 6 * ub[1], h / 6 * ub[2]))
+      b3 = rhs_pullback!(g, m, w, a3, (h / 3 * ub[1], h / 3 * ub[2]))
+      b2 = rhs_pullback!(g, m, w, a2, (h / 3 * ub[1], h / 3 * ub[2]))
+      b1 = rhs_pullback!(g, m, w, u, (h / 6 * ub[1], h / 6 * ub[2]))
+      ub = (ub[1] + b4[1] + b3[1] + b2[1] + b1[1], ub[2] + b4[2] + b3[2] + b2[2] + b1[2])
+  end
+  return L, g
+  """,
+]
+
+[[hole]]
+id = "adam"
+stage = 2
+kc = "adaptive-step-optimizer"
+file = "src/UdeKit.jl"
+summary = "adam(fg, w0; iters, lr): Adam with bias correction"
+trivial = [
+  # plain gradient descent
+  """
+  w = Vector{Float64}(w0)
+  for t in 1:iters
+      _, g = fg(w)
+      w .-= lr .* g
+  end
+  return w
+  """,
+  # no bias correction: the first steps are sqrt(1000)/10 = 3.2 times lr
+  """
+  w = Vector{Float64}(w0)
+  n = length(w)
+  m = zeros(n)
+  v = zeros(n)
+  for t in 1:iters
+      _, g = fg(w)
+      for i in 1:n
+          m[i] = 0.9 * m[i] + 0.1 * g[i]
+          v[i] = 0.999 * v[i] + 0.001 * g[i]^2
+          w[i] -= lr * m[i] / (sqrt(v[i]) + 1e-8)
+      end
+  end
+  return w
+  """,
+  # w0 updated in place (the caller's start is lost)
+  """
+  w = w0
+  n = length(w)
+  m = zeros(n)
+  v = zeros(n)
+  for t in 1:iters
+      _, g = fg(w)
+      for i in 1:n
+          m[i] = 0.9 * m[i] + 0.1 * g[i]
+          v[i] = 0.999 * v[i] + 0.001 * g[i]^2
+          w[i] -= lr * (m[i] / (1 - 0.9^t)) / (sqrt(v[i] / (1 - 0.999^t)) + 1e-8)
+      end
+  end
+  return w
+  """,
+]
+
+[[hole]]
+id = "bfgs"
+stage = 2
+kc = "quasi-newton"
+file = "src/UdeKit.jl"
+summary = "bfgs(fg, w0; iters): BFGS with a backtracking Armijo line search"
+trivial = [
+  # steepest descent with the same line search (Hinv never updated)
+  """
+  w = Vector{Float64}(w0)
+  L, g = fg(w)
+  its = 0
+  for k in 1:iters
+      all(iszero, g) && break
+      pg = -_dot(g, g)
+      a = 1.0
+      accepted = false
+      wnew, Lnew, gnew = w, L, g
+      for _ in 1:40
+          wnew = w .- a .* g
+          Lnew, gnew = fg(wnew)
+          if isfinite(Lnew) && Lnew <= L + 1e-4 * a * pg
+              accepted = true
+              break
+          end
+          a /= 2
+      end
+      accepted || break
+      its = k
+      w, L, g = wnew, Lnew, gnew
+  end
+  return w, L, its
+  """,
+  # the full step always taken (no line search)
+  """
+  w = Vector{Float64}(w0)
+  n = length(w)
+  L, g = fg(w)
+  Hinv = zeros(n, n)
+  for i in 1:n
+      Hinv[i, i] = 1.0
+  end
+  its = 0
+  for k in 1:iters
+      all(iszero, g) && break
+      p = -(Hinv * g)
+      wnew = w .+ p
+      Lnew, gnew = fg(wnew)
+      isfinite(Lnew) || break
+      its = k
+      s = wnew .- w
+      y = gnew .- g
+      sy = _dot(s, y)
+      if sy > 1e-12
+          r = 1 / sy
+          Hy = Hinv * y
+          yHy = _dot(y, Hy)
+          for j in 1:n, i in 1:n
+              Hinv[i, j] += (r^2 * yHy + r) * s[i] * s[j] - r * (Hy[i] * s[j] + s[i] * Hy[j])
+          end
+      end
+      w, L, g = wnew, Lnew, gnew
+  end
+  return w, L, its
+  """,
+  # gradient steps of length one, stopping at the first step that does not
+  # lower the loss (no curvature, no line search)
+  """
+  w = Vector{Float64}(w0)
+  L, g = fg(w)
+  its = 0
+  for k in 1:iters
+      all(iszero, g) && break
+      wnew = w .- g
+      Lnew, gnew = fg(wnew)
+      its += 1
+      (isfinite(Lnew) && Lnew < L) || break
+      w, L, g = wnew, Lnew, gnew
+  end
+  return w, L, its
+  """,
+]

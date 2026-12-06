@@ -164,6 +164,21 @@ margin stated, not a failure rate over seeds. Examples:
 * `step-order-nonautonomous` (m1): measured local slopes 4.92 to 4.98; the
   window is 5 +- 0.2, which excludes order 4.
 
+The `ude` case is the exception. Its study draws noise and initial weights
+from seeded StableRNGs (deterministic, the same bits on every run), but
+training is chaotic: a correct implementation that rounds differently (a
+matrix network, another summation order) ends in other minima for some
+starts. Its milestone-3 bounds on counts and medians were therefore
+calibrated over 13 variants of the reference, with every initial weight
+moved by -4 to +8 units in the last place, and each bound states the range
+seen. The UDE's wins ranged 12 to 14 (bound: at least 10); with four times
+the noise 8 to 11, which cannot be bounded below the sign test's 12
+without failing a correct implementation 3.8% of the time if each start
+were a fair coin flip (P(X >= 12) for Binomial(16, 1/2)), so that test
+bounds the collapsing error ratio instead. 13 variants are not a
+failure rate: a student's correct study may still land outside a bound,
+and that risk is unmeasured.
+
 ## The built cases
 
 | Case | Course | Question | Its trap | Robustness verdict |
@@ -172,6 +187,9 @@ margin stated, not a failure rate over seeds. Examples:
 | `dualad` | core | Can central differences give f' to 1e-12, or are dual numbers needed? | the best step at one point is luck; the step rule fails far from 0 | holds (dual) |
 | `heat` | scicomp | FTCS, backward Euler or Crank-Nicolson: the cheapest midpoint temperature to 1e-5? | space and time errors cancel at one setting; CN rings on a jump | holds (cn) |
 | `robertson` | scicomp | BS3(2) or ROS2 for Robertson's kinetics to t = 40 at 1e-4? | atol above B's scale hides an explicit blow-up | fails: slower reactions make the explicit method cheaper |
+| `ude` | sciml | Does a UDE predict (3, 6] better than a neural ODE, over 16 fixed starts? | training is chaotic (one ulp moves single outcomes), and a short window makes the UDE run away | fails: with four times the noise the advantage is gone |
+| `ident` | scicomp | Which of beta, gamma and rho do 80 (or 12) days of daily SIR counts identify? | early growth fixes only beta - gamma and rho beta; a Wald interval on that ridge is finite and wrong | holds as a verdict (all three), but overdispersed counts drop gamma's coverage from 19 to 7 of 20 |
+| `sindy` | sciml | Does a Savitzky-Golay derivative move the noise level up to which STLSQ recovers Lorenz exactly? | the noise in the library's variables, not the derivative, sets the cliff; a wide window loses the weakest true term with no noise | fails: with a degree-3 library smoothing gains one level (a decision 3.2e-7 from the threshold) |
 
 Each has the same layout (`projects/<p>/case/`) and is checked by the same
 `tutor case verify`: the reference passes every milestone, every hole's

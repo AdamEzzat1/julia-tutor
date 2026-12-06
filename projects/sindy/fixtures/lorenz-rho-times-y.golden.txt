@@ -1,0 +1,31 @@
+== tutor explain: sindy, stage 1 ==
+
+Start here: hole `lorenz` at src/SindyKit.jl:102
+  why: 3 of the 3 failing testsets depend on it (Ochiai 0.87); 1 of its dependent testsets pass.
+  Read its docstring: it is the specification. Knowledge component: vector-field.
+
+Tests: 5/8 testsets pass
+  FAIL lorenz  [1 failed, 0 errored; depends on: lorenz]
+       test/runtests.jl:14 FAIL isapprox(d[1], 10.0; rtol = 4 * EPS) && (isapprox(d[2], 23.0; rtol = 4 * EPS) && isapprox(d[3], -6.0; rtol = 4 * EPS))
+  FAIL library  [3 failed, 0 errored; depends on: library, lorenz]
+       test/runtests.jl:71 FAIL all(abs.(D[i, :] .- collect(d)) .< 1.0e-12)
+       test/runtests.jl:71 FAIL all(abs.(D[i, :] .- collect(d)) .< 1.0e-12)
+  FAIL stlsq  [2 failed, 0 errored; depends on: library, lorenz, rk4_step]
+       test/runtests.jl:154 FAIL all((iszero(Xi[i]) == iszero(T[i]) for i = eachindex(T)))
+       test/runtests.jl:155 FAIL maximum(abs.(Xi .- T)) < 1.0e-9  evaluated: 28.0 < 1.0e-9
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. lorenz             0.87  implemented  failing-deps=3 passing-deps=1  src/SindyKit.jl:102
+  2. library            0.82  implemented  failing-deps=2 passing-deps=0  src/SindyKit.jl:158
+  3. rk4_step           0.41  implemented  failing-deps=1 passing-deps=1  src/SindyKit.jl:119
+  4. central_diff       0.0   implemented  failing-deps=0 passing-deps=2  src/SindyKit.jl:186
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations central_diff(50 x 3): 1  (reference 1)
+  allocations library(50 x 3, degree 2): 19  (reference 19)
+  allocations lorenz: 0  (reference 0)
+  allocations rk4_step(lorenz): 0  (reference 0)
+  JET: not used by this project's measurements

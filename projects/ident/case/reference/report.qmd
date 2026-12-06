@@ -1,0 +1,125 @@
+---
+title: "Identifiability: which epidemic parameters can case counts determine?"
+author: "Reference report (julia-tutor authors)"
+format: html
+---
+
+<!--
+The reference report. `tutor case verify ident` checks that it has no
+findings against the reference study(), and the report fixtures
+(case/report_fixtures.toml) are small edits of it, each with the findings
+it must produce. Change a number here only after re-running the study.
+-->
+
+## Question
+
+A town of 10000{claim:n_pop} people reports a fraction rho of its new
+infections every day; the epidemic is SIR with infection rate beta and
+recovery rate gamma, and ten people are infectious on day 0. From the
+daily counts of days 1 to 80{claim:t_full}, which of beta, gamma and rho
+can be determined? And from days 1 to 12{claim:t_early} only, while the
+epidemic is still growing? A parameter counts as determined (identified)
+when its 0.95{claim:level} profile-likelihood interval is closed on both
+sides and its upper end is at most 2{claim:factor} times its lower end.
+The criterion was fixed before any fit.
+
+## Scales and estimate
+
+The true model has R0 = beta / gamma = 2.65{claim:r0_true} and an early
+growth rate beta - gamma = 0.28{claim:r_true} per day, so cases double
+about every 2.5 days at first. The final-size relation z = 1 - exp(-R0 z)
+gives z = 0.91 of the town infected in the end, so about 0.3 x 10000 x
+0.91 reports. My estimate, before any fit, was
+2.7e3{estimate:n_reported}; the data hold 2742{claim:n_reported}
+reported cases. After 12 days S is still 0.957{claim:s_early}: the early
+window sees growth, almost no depletion.
+
+## Model and assumptions
+
+SIR with N and the ten initial infections known, a constant reporting
+fraction, and independent Poisson counts around rho times each day's drop
+in S. The 3{claim:n_params} parameters are fitted on the scale (log beta,
+log gamma, logit rho), so every trial value is a valid model. The model
+is integrated by RK4 with 8 steps a day; with 64 steps a day the expected
+counts change by at most 3.0e-6{claim:rk4_diff} cases, far below the
+Poisson noise of several cases a day, so the integrator does not affect
+the likelihood. The fit is Nelder-Mead with two restarts from a fixed
+start away from the truth; each profile point is fitted twice (from the
+previous point's optimum and from the estimate) and the lower value kept.
+
+## Method choice
+
+From the full window the estimates are beta = 0.488{claim:beta_hat},
+gamma = 0.212{claim:gamma_hat} and rho = 0.318{claim:rho_hat}.
+
+The 95% profile intervals are 0.44{claim:beta_lo} to
+0.54{claim:beta_hi} for beta, 0.16{claim:gamma_lo} to
+0.27{claim:gamma_hi} for gamma and 0.29{claim:rho_lo} to
+0.35{claim:rho_hi} for rho: all closed, the widest (gamma) a factor of
+1.7. The verdict is all{claim:ident_full}: 3{claim:n_ident_full} of the
+three are identified.
+
+From the early window, 2{claim:n_open_early} of the six interval ends are
+open: gamma's lower end and rho's upper end run to the edge of the range
+searched. Beta's interval is closed but spans 0.24{claim:early_beta_lo}
+to 1.8{claim:early_beta_hi}, a factor of 7. The verdict is
+none{claim:ident_early}: 0{claim:n_ident_early} parameters are
+identified. While S stays near 1 the counts grow like
+exp((beta - gamma) t) with a size set by rho times beta, so the data fix
+those two combinations and leave a ridge of triples that fit equally well.
+
+## Verification
+
+Each full-window profile, walked through the fit's own optimum, reaches
+the fit's minimum: the largest difference is 0{claim:prof_gap}. In the
+full window the log-likelihood is close to a parabola, so the Wald
+intervals from the finite-difference Hessian should nearly agree with the
+profile intervals; their ends differ by at most
+0.019{claim:wald_profile_diff} relative. All 3{claim:truth_in_full}
+full-window intervals contain the true value.
+
+## Validation
+
+If the counts are Poisson around the fitted model, the Pearson statistic
+(the squared residuals over the means, per degree of freedom) is near 1.
+It is 0.77{claim:pearson_full} for the full window and
+0.95{claim:pearson_early} for the early window, both within the spread
+expected from 77 and 9 degrees of freedom. The noise model fits these
+data; the next section shows what happens when it does not.
+
+## Uncertainty and sensitivity
+
+A 95% interval is a claim about many data sets. On 20{claim:n_cover}
+simulated data sets from the true model, gamma's profile interval
+contains the true gamma in 19{claim:cover_profile} and its Wald interval
+in 19{claim:cover_wald}: both as calibrated as twenty trials can show.
+
+The Wald interval fails where the likelihood is not a parabola. From the
+early window, gamma's Wald interval is 0.55{claim:wald_gamma_lo_early}
+to 1.6{claim:wald_gamma_hi_early}: finite, and missing the true 0.17,
+while the profile is open below. The Hessian measures the curvature at
+one point of the ridge and says nothing about where the ridge goes.
+
+With overdispersed counts (each day's mean multiplied by a Gamma factor
+of shape 5{claim:robust_k}) fitted with the same Poisson likelihood, the
+Pearson statistic is 6.0{claim:robust_pearson}, which reveals the extra
+variance. The verdict is still all{claim:robust_ident}
+(3{claim:robust_n_ident} identified), so the conclusion
+holds{claim:robust_holds} as a statement about identifiability, but only
+1{claim:robust_truth_in} of the three intervals contains the truth, and
+on twenty overdispersed data sets only 7{claim:robust_cover} of gamma's
+intervals do. The intervals are closed and too narrow: identifiability
+survives the wrong noise model, calibration does not.
+
+## Claims and limits
+
+From 80 days of daily Poisson counts, an SIR model's infection rate,
+recovery rate and reporting fraction are all identified, each within a
+factor of 1.7; from the first 12 days none is, because growth-phase data
+fix only beta - gamma and rho beta. Profile intervals are calibrated when
+the noise model is right and lose their coverage when the counts are
+overdispersed, which the Pearson statistic detects. These conclusions
+were tested on windows up to 80{claim:valid_t_max} days, at level
+0.95{claim:valid_level}, with N and the initial infections known and a
+constant reporting fraction. They say nothing about real data,
+time-varying reporting, other epidemic models or other noise models.

@@ -1,0 +1,195 @@
+# Explain fixtures for ident: realistic buggy student versions, one bug each.
+#
+# Each fixture is the reference with exactly one hole replaced by `body`, at
+# starter `stage`. `tutor fixtures ident` runs explain on each and writes
+# fixtures/<name>.golden.txt; `--check` re-runs and diffs (verify_all.sh).
+# expect_start: the hole explain's "Start here" must name.
+
+[[fixture]]
+name = "sir-rates-swapped"
+hole = "sir"
+stage = 1
+expect_start = "sir"
+misconception = "rate-roles"
+description = "gamma used as the infection rate and beta as the recovery rate: the equations keep their shape, so the model still runs and still conserves people"
+body = """
+inf = gamma * u[1] * u[2]
+return (-inf, inf - beta * u[2])
+"""
+
+[[fixture]]
+name = "rk4_step-last-stage-half-step"
+hole = "rk4_step"
+stage = 1
+expect_start = "rk4_step"
+misconception = "runge-kutta-stage-points"
+description = "the fourth stage evaluated at u + h/2 k3 like the middle two, instead of at the end of the step: still consistent, but second order"
+body = """
+k1 = f(u)
+k2 = f((u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2]))
+k3 = f((u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2]))
+k4 = f((u[1] + h / 2 * k3[1], u[2] + h / 2 * k3[2]))
+return (u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+        u[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]))
+"""
+
+[[fixture]]
+name = "expected_cases-cumulative"
+hole = "expected_cases"
+stage = 1
+expect_start = "expected_cases"
+misconception = "daily-versus-cumulative"
+description = "the cumulative infections since day 0 reported each day instead of that day's new ones: the curve rises to a plateau instead of peaking"
+body = """
+beta, gamma, rho = to_natural(theta)
+u = (1.0 - I0, I0)
+mu = Vector{Float64}(undef, ndays)
+for d in 1:ndays
+    for _ in 1:m
+        u = rk4_step(v -> sir(v, beta, gamma), u, 1.0 / m)
+    end
+    mu[d] = rho * POP * (1.0 - I0 - u[1])
+end
+return mu
+"""
+
+[[fixture]]
+name = "poisson_nll-log-term-sign"
+hole = "poisson_nll"
+stage = 1
+expect_start = "poisson_nll"
+misconception = "negative-log-likelihood-signs"
+description = "mu + y log(mu): the minus sign of the log term lost when negating the log-likelihood y log(mu) - mu"
+body = """
+s = 0.0
+for k in eachindex(y, mu)
+    m = mu[k]
+    (isfinite(m) && m > 0) || return Inf
+    s += m + y[k] * log(m)
+end
+return s
+"""
+
+[[fixture]]
+name = "nelder_mead-aliased-simplex"
+hole = "nelder_mead"
+stage = 2
+expect_start = "nelder_mead"
+misconception = "fill-shares-one-array"
+description = "the start simplex built with fill(copy(x0), n + 1): every vertex is the same array, so each step moves all of them and the simplex has no volume"
+body = """
+n = length(x0)
+X = fill(Vector{Float64}(x0), n + 1)
+for i in 1:n
+    X[i+1][i] += step
+end
+F = [f(x) for x in X]
+its = 0
+for it in 1:iters
+    p = sortperm(F)
+    X = X[p]
+    F = F[p]
+    F[end] - F[1] <= tol * (abs(F[1]) + tol) && break
+    c = zeros(n)
+    for i in 1:n, j in 1:n
+        c[j] += X[i][j] / n
+    end
+    xw = X[end]
+    xr = c .+ (c .- xw)
+    fr = f(xr)
+    if fr < F[1]
+        xe = c .+ 2 .* (c .- xw)
+        fe = f(xe)
+        if fe < fr
+            X[end], F[end] = xe, fe
+        else
+            X[end], F[end] = xr, fr
+        end
+    elseif fr < F[n]
+        X[end], F[end] = xr, fr
+    else
+        xc = fr < F[end] ? c .+ (xr .- c) ./ 2 : c .+ (xw .- c) ./ 2
+        fc = f(xc)
+        if fc < min(fr, F[end])
+            X[end], F[end] = xc, fc
+        else
+            for i in 2:n+1
+                X[i] = X[1] .+ (X[i] .- X[1]) ./ 2
+                F[i] = f(X[i])
+            end
+        end
+    end
+    its = it
+end
+k = argmin(F)
+return X[k], F[k], its
+"""
+
+[[fixture]]
+name = "fd_hessian-step-not-squared"
+hole = "fd_hessian"
+stage = 2
+expect_start = "fd_hessian"
+misconception = "difference-quotient-scaling"
+description = "the second differences divided by h and 4h instead of h^2 and 4h^2: the pattern of the stencil is right, the scale is off by 1/h"
+body = """
+n = length(x)
+H = zeros(n, n)
+f0 = f(x)
+xx = Vector{Float64}(x)
+for i in 1:n
+    e = zeros(n)
+    e[i] = h
+    H[i, i] = (f(xx .+ e) - 2 * f0 + f(xx .- e)) / h
+    for j in 1:i-1
+        d = zeros(n)
+        d[j] = h
+        v = (f(xx .+ e .+ d) - f(xx .+ e .- d) - f(xx .- e .+ d) + f(xx .- e .- d)) / (4 * h)
+        H[i, j] = v
+        H[j, i] = v
+    end
+end
+return H
+"""
+
+[[fixture]]
+name = "profile-is-a-slice"
+hole = "profile"
+stage = 2
+expect_start = "profile"
+misconception = "profile-versus-slice"
+description = "the likelihood evaluated along coordinate i with the others held at the estimate: a slice, which rises faster than the profile wherever the parameters are correlated"
+body = """
+map(grid) do a
+    x = Vector{Float64}(xhat)
+    x[i] = a
+    f(x)
+end
+"""
+
+[[fixture]]
+name = "profile_interval-chi2-not-halved"
+hole = "profile_interval"
+stage = 2
+expect_start = "profile_interval"
+misconception = "deviance-versus-log-likelihood"
+description = "the full chi-square quantile used as the drop in negative log-likelihood: the quantile is for the deviance, twice that drop, so the interval is sqrt(2) times too wide"
+body = """
+k0 = argmin(vals)
+t = sqrt(CHI2_95)
+r(k) = sqrt(max(vals[k] - fmin, 0.0))
+lo, hi = -Inf, Inf
+for k in k0:-1:2
+    if vals[k-1] - fmin > CHI2_95
+        lo = grid[k] + (t - r(k)) / (r(k - 1) - r(k)) * (grid[k-1] - grid[k])
+        break
+    end
+end
+for k in k0:length(grid)-1
+    if vals[k+1] - fmin > CHI2_95
+        hi = grid[k] + (t - r(k)) / (r(k + 1) - r(k)) * (grid[k+1] - grid[k])
+        break
+    end
+end
+return lo, hi
+"""

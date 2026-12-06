@@ -1,0 +1,29 @@
+== tutor explain: ident, stage 2 ==
+
+Start here: hole `profile` at src/IdentKit.jl:268
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: profile-likelihood.
+
+Tests: 7/8 testsets pass
+  FAIL IdentKit/profile  [1 failed, 0 errored; depends on: nelder_mead, profile]
+       test/runtests.jl:136 FAIL all(isapprox.(v, (0.1 .* grid .^ 2) ./ 1.1; atol = 1.0e-8))
+
+Holes at stage 2 (ranked by Ochiai over the measured test-to-hole map):
+  1. profile            1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:268
+  2. nelder_mead        0.71  implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:158
+  3. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66
+  4. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82
+  5. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100
+  6. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:125
+  7. fd_hessian         0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:233
+  8. profile_interval   0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:291
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations expected_cases(8 days, m = 8): 1  (reference 1)
+  allocations poisson_nll(8 days): 0  (reference 0)
+  allocations rk4_step(sir): 0  (reference 0)
+  allocations sir: 0  (reference 0)
+  JET: not used by this project's measurements

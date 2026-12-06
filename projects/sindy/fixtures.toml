@@ -1,0 +1,181 @@
+# Explain fixtures for sindy: realistic buggy student versions, one bug each.
+#
+# Each fixture is the reference with exactly one hole replaced by `body`, at
+# starter `stage`. `tutor fixtures sindy` runs explain on each and writes
+# fixtures/<name>.golden.txt; `--check` re-runs and diffs (verify_all.sh).
+# expect_start: the hole explain's "Start here" must name.
+
+[[fixture]]
+name = "lorenz-rho-times-y"
+hole = "lorenz"
+stage = 1
+expect_start = "lorenz"
+misconception = "transcribed-equation"
+description = "x (rho - z) - y typed as y (rho - z) - y: still a smooth chaotic-looking system, and the fixed points move, so nothing crashes"
+body = """
+x, y, z = u[1], u[2], u[3]
+sigma, rho, beta = p[1], p[2], p[3]
+return (sigma * (y - x), y * (rho - z) - y, x * y - beta * z)
+"""
+
+[[fixture]]
+name = "rk4_step-stages-from-u"
+hole = "rk4_step"
+stage = 1
+expect_start = "rk4_step"
+misconception = "runge-kutta-stage-points"
+description = "every stage evaluated from k1 (u + h/2 k1 twice, then u + h k1): consistent, but only second order"
+body = """
+k1 = f(u)
+k2 = f(map((a, k) -> a + h / 2 * k, u, k1))
+k3 = f(map((a, k) -> a + h / 2 * k, u, k1))
+k4 = f(map((a, k) -> a + h * k, u, k1))
+return map((a, b, c, d, e) -> a + h / 6 * (b + 2 * c + 2 * d + e), u, k1, k2, k3, k4)
+"""
+
+[[fixture]]
+name = "library-squares-only"
+hole = "library"
+stage = 1
+expect_start = "library"
+misconception = "library-cross-terms"
+description = "degree 2 built as the squares x^2, y^2, z^2 alone, without the cross terms x y, x z, y z that the Lorenz system needs"
+body = """
+n = size(X, 1)
+cols = [ones(n)]
+for k in 1:3
+    push!(cols, X[:, k])
+end
+for d in 2:degree, k in 1:3
+    push!(cols, X[:, k] .^ d)
+end
+return reduce(hcat, cols)
+"""
+
+[[fixture]]
+name = "central_diff-one-sided-ends"
+hole = "central_diff"
+stage = 1
+expect_start = "central_diff"
+misconception = "difference-order-at-boundary"
+description = "central differences inside, first-order one-sided differences at the two ends: right almost everywhere, first order where it matters least visibly"
+body = """
+n, q = size(X)
+D = Matrix{Float64}(undef, n, q)
+for j in 1:q
+    D[1, j] = (X[2, j] - X[1, j]) / dt
+    for i in 2:n-1
+        D[i, j] = (X[i+1, j] - X[i-1, j]) / (2 * dt)
+    end
+    D[n, j] = (X[n, j] - X[n-1, j]) / dt
+end
+return D
+"""
+
+[[fixture]]
+name = "sg_diff-unnormalised-window"
+hole = "sg_diff"
+stage = 2
+expect_start = "sg_diff"
+misconception = "smoothing-normalisation"
+description = "the window's weighted sum divided by dt (2w + 1) instead of dt sum k^2: the right shape, the wrong size, so every derivative is off by the same factor"
+body = """
+n, q = size(X)
+D = Matrix{Float64}(undef, n - 2w, q)
+for j in 1:q, i in w+1:n-w
+    s = 0.0
+    for k in -w:w
+        s += k * X[i+k, j]
+    end
+    D[i-w, j] = s / (dt * (2w + 1))
+end
+return D
+"""
+
+[[fixture]]
+name = "qr_lstsq-reflector-not-applied-to-b"
+hole = "qr_lstsq"
+stage = 2
+expect_start = "qr_lstsq"
+misconception = "transform-both-sides"
+description = "A is reduced to R by the reflections, but b is not reflected with it: back substitution then solves R x = b[1:n], a different system"
+body = """
+m, n = size(A)
+m >= n || throw(ArgumentError("qr_lstsq needs at least as many rows as columns"))
+R = Matrix{Float64}(A)
+y = Vector{Float64}(b)
+v = Vector{Float64}(undef, m)
+for k in 1:n
+    s = 0.0
+    for i in k:m
+        s += R[i, k]^2
+    end
+    nrm = sqrt(s)
+    alpha = R[k, k] > 0 ? -nrm : nrm
+    for i in k:m
+        v[i] = R[i, k]
+    end
+    v[k] -= alpha
+    vv = 0.0
+    for i in k:m
+        vv += v[i]^2
+    end
+    for j in k:n
+        d = 0.0
+        for i in k:m
+            d += v[i] * R[i, j]
+        end
+        f = 2 * d / vv
+        for i in k:m
+            R[i, j] -= f * v[i]
+        end
+    end
+end
+x = Vector{Float64}(undef, n)
+for i in n:-1:1
+    s = y[i]
+    for j in i+1:n
+        s -= R[i, j] * x[j]
+    end
+    x[i] = s / R[i, i]
+end
+return x
+"""
+
+[[fixture]]
+name = "stlsq-no-refit"
+hole = "stlsq"
+stage = 2
+expect_start = "stlsq"
+misconception = "threshold-without-refit"
+description = "small coefficients are zeroed but the survivors keep the values they had in the full fit, so the signal the dropped terms had absorbed is never given back"
+body = """
+p, q = size(Theta, 2), size(dX, 2)
+Xi = zeros(p, q)
+for j in 1:q
+    xi = qr_lstsq(Theta, dX[:, j])
+    for k in 1:p
+        Xi[k, j] = abs(xi[k]) >= lambda ? xi[k] : 0.0
+    end
+end
+return Xi
+"""
+
+[[fixture]]
+name = "support_metrics-fp-over-truth"
+hole = "support_metrics"
+stage = 2
+expect_start = "support_metrics"
+misconception = "false-discovery-denominator"
+description = "a false discovery counted as any coefficient that differs from the truth, so a real term found with a slightly wrong value is counted as both a hit and a false discovery"
+body = """
+size(Xi) == size(Xi_true) || throw(DimensionMismatch("Xi and Xi_true differ in size"))
+tp, fp, fn = 0, 0, 0
+for i in eachindex(Xi, Xi_true)
+    a, t = !iszero(Xi[i]), !iszero(Xi_true[i])
+    tp += a & t
+    fp += a & !isequal(Xi[i], Xi_true[i])
+    fn += !a & t
+end
+return (tp = tp, fp = fp, fn = fn)
+"""

@@ -1,0 +1,256 @@
+# Explain fixtures for ude: realistic buggy student versions, one bug each.
+#
+# Each fixture is the reference with exactly one hole replaced by `body`, at
+# starter `stage`. `tutor fixtures ude` runs explain on each and writes
+# fixtures/<name>.golden.txt; `--check` re-runs and diffs (verify_all.sh).
+# expect_start: the hole explain's "Start here" must name.
+
+[[fixture]]
+name = "network-biases-swapped"
+hole = "network"
+stage = 1
+expect_start = "network"
+misconception = "weight-layout-offsets"
+description = "b1 read from w[41:45] and b2 from w[11:15]: the network still runs and still learns, but its weights do not mean what the layout says"
+body = """
+x, y = u[1], u[2]
+h1 = ntuple(i -> rbf(w[i] * x + w[5+i] * y + w[40+i]), 5)
+h2 = ntuple(5) do i
+    z = w[10+i]
+    for j in 1:5
+        z += w[15+i+5*(j-1)] * h1[j]
+    end
+    rbf(z)
+end
+o1, o2 = w[56], w[57]
+for j in 1:5
+    o1 += w[46+2*(j-1)] * h2[j]
+    o2 += w[47+2*(j-1)] * h2[j]
+end
+return (o1, o2)
+"""
+
+[[fixture]]
+name = "network_pullback-input-factor-dropped"
+hole = "network_pullback"
+stage = 1
+expect_start = "network_pullback"
+misconception = "weight-gradient-needs-its-input"
+description = "d/dW1[i, j] taken as the unit's cotangent alone, without the input it multiplies: right for the biases, wrong for every first-layer weight"
+body = """
+x, y = u[1], u[2]
+z1 = ntuple(i -> w[i] * x + w[5+i] * y + w[10+i], 5)
+h1 = map(rbf, z1)
+z2 = ntuple(5) do i
+    z = w[40+i]
+    for j in 1:5
+        z += w[15+i+5*(j-1)] * h1[j]
+    end
+    z
+end
+h2 = map(rbf, z2)
+ob1, ob2 = ob[1], ob[2]
+for j in 1:5
+    gw[46+2*(j-1)] += ob1 * h2[j]
+    gw[47+2*(j-1)] += ob2 * h2[j]
+end
+gw[56] += ob1
+gw[57] += ob2
+zb2 = ntuple(j -> (w[46+2*(j-1)] * ob1 + w[47+2*(j-1)] * ob2) * drbf(z2[j]), 5)
+for i in 1:5
+    gw[40+i] += zb2[i]
+    for j in 1:5
+        gw[15+i+5*(j-1)] += zb2[i] * h1[j]
+    end
+end
+zb1 = ntuple(5) do j
+    s = 0.0
+    for i in 1:5
+        s += w[15+i+5*(j-1)] * zb2[i]
+    end
+    s * drbf(z1[j])
+end
+xb, yb = 0.0, 0.0
+for i in 1:5
+    gw[i] += zb1[i]
+    gw[5+i] += zb1[i]
+    gw[10+i] += zb1[i]
+    xb += zb1[i] * w[i]
+    yb += zb1[i] * w[5+i]
+end
+return (xb, yb)
+"""
+
+[[fixture]]
+name = "rhs-death-rate-on-the-prey"
+hole = "rhs"
+stage = 1
+expect_start = "rhs"
+misconception = "known-term-on-wrong-species"
+description = "the death term written as -gamma x instead of -gamma y: a known term attached to the wrong species, which the network would have to undo"
+body = """
+n = network(w, u)
+return (m.alpha * u[1] + n[1], -m.gamma * u[1] + n[2])
+"""
+
+[[fixture]]
+name = "rhs_pullback-network-counted-twice"
+hole = "rhs_pullback"
+stage = 1
+expect_start = "rhs_pullback"
+misconception = "pullback-called-per-output"
+description = "network_pullback! called once per output component: the state gradient is right, but every weight gradient is added twice"
+body = """
+b = network_pullback!(gw, w, u, (kb[1], 0.0))
+c = network_pullback!(gw, w, u, (0.0, kb[2]))
+network_pullback!(gw, w, u, kb)
+return (b[1] + c[1] + m.alpha * kb[1], b[2] + c[2] - m.gamma * kb[2])
+"""
+
+[[fixture]]
+name = "rk4_step-full-step-for-k2"
+hole = "rk4_step"
+stage = 1
+expect_start = "rk4_step"
+misconception = "stage-at-half-step"
+description = "k2 evaluated at u + h k1 instead of u + h/2 k1: one character, and the method drops to second order"
+body = """
+k1 = f(u)
+k2 = f((u[1] + h * k1[1], u[2] + h * k1[2]))
+k3 = f((u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2]))
+k4 = f((u[1] + h * k3[1], u[2] + h * k3[2]))
+return (u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+        u[2] + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]))
+"""
+
+[[fixture]]
+name = "loss_and_gradient-observation-added-after-the-step"
+hole = "loss_and_gradient"
+stage = 2
+expect_start = "loss_and_gradient"
+misconception = "adjoint-ordering"
+description = "each observation's residual is added to the cotangent after stepping back past it, so it is attributed to the state one step too early"
+body = """
+K = size(data, 2)
+nsteps = (K - 1) * every
+f = u -> rhs(m, w, u)
+us = trajectory(f, (data[1, 1], data[2, 1]), h, nsteps)
+N = 2K
+L = 0.0
+for k in 1:K
+    u = us[(k-1)*every+1]
+    L += (u[1] - data[1, k])^2 + (u[2] - data[2, k])^2
+end
+L /= N
+g = zeros(length(w))
+ub = (0.0, 0.0)
+for n in nsteps:-1:1
+    u = us[n]
+    k1 = f(u)
+    a2 = (u[1] + h / 2 * k1[1], u[2] + h / 2 * k1[2])
+    k2 = f(a2)
+    a3 = (u[1] + h / 2 * k2[1], u[2] + h / 2 * k2[2])
+    k3 = f(a3)
+    a4 = (u[1] + h * k3[1], u[2] + h * k3[2])
+    b4 = rhs_pullback!(g, m, w, a4, (h / 6 * ub[1], h / 6 * ub[2]))
+    kb3 = (h / 3 * ub[1] + h * b4[1], h / 3 * ub[2] + h * b4[2])
+    b3 = rhs_pullback!(g, m, w, a3, kb3)
+    kb2 = (h / 3 * ub[1] + h / 2 * b3[1], h / 3 * ub[2] + h / 2 * b3[2])
+    b2 = rhs_pullback!(g, m, w, a2, kb2)
+    kb1 = (h / 6 * ub[1] + h / 2 * b2[1], h / 6 * ub[2] + h / 2 * b2[2])
+    b1 = rhs_pullback!(g, m, w, u, kb1)
+    ub = (ub[1] + b4[1] + b3[1] + b2[1] + b1[1], ub[2] + b4[2] + b3[2] + b2[2] + b1[2])
+    if n % every == 0
+        k = n ÷ every + 1
+        v = us[n+1]
+        ub = (ub[1] + 2 * (v[1] - data[1, k]) / N, ub[2] + 2 * (v[2] - data[2, k]) / N)
+    end
+end
+return L, g
+"""
+
+[[fixture]]
+name = "adam-second-moment-not-squared"
+hole = "adam"
+stage = 2
+expect_start = "adam"
+misconception = "second-moment-is-squared"
+description = "v accumulates g instead of g.^2: sqrt of a negative mean fails as soon as a gradient entry is negative"
+body = """
+w = Vector{Float64}(w0)
+n = length(w)
+m = zeros(n)
+v = zeros(n)
+for t in 1:iters
+    _, g = fg(w)
+    for i in 1:n
+        m[i] = 0.9 * m[i] + 0.1 * g[i]
+        v[i] = 0.999 * v[i] + 0.001 * g[i]
+        w[i] -= lr * (m[i] / (1 - 0.9^t)) / (sqrt(v[i] / (1 - 0.999^t)) + 1e-8)
+    end
+end
+return w
+"""
+
+[[fixture]]
+name = "bfgs-update-sign-flipped"
+hole = "bfgs"
+stage = 2
+expect_start = "bfgs"
+misconception = "bfgs-update-formula"
+description = "the rank-two correction added with the wrong sign: Hinv stops approximating the inverse Hessian, the directions stop being descent directions and every few steps it falls back to steepest descent"
+body = """
+w = Vector{Float64}(w0)
+n = length(w)
+L, g = fg(w)
+Hinv = zeros(n, n)
+for i in 1:n
+    Hinv[i, i] = 1.0
+end
+its = 0
+for k in 1:iters
+    all(iszero, g) && break
+    p = zeros(n)
+    for i in 1:n, j in 1:n
+        p[i] -= Hinv[i, j] * g[j]
+    end
+    if _dot(p, g) >= 0
+        fill!(Hinv, 0.0)
+        for i in 1:n
+            Hinv[i, i] = 1.0
+            p[i] = -g[i]
+        end
+    end
+    pg = _dot(p, g)
+    a = 1.0
+    accepted = false
+    wnew, Lnew, gnew = w, L, g
+    for _ in 1:40
+        wnew = w .+ a .* p
+        Lnew, gnew = fg(wnew)
+        if isfinite(Lnew) && Lnew <= L + 1e-4 * a * pg
+            accepted = true
+            break
+        end
+        a /= 2
+    end
+    accepted || break
+    its = k
+    s = wnew .- w
+    y = gnew .- g
+    sy = _dot(s, y)
+    if sy > 1e-12
+        r = 1 / sy
+        Hy = zeros(n)
+        for i in 1:n, j in 1:n
+            Hy[i] += Hinv[i, j] * y[j]
+        end
+        yHy = _dot(y, Hy)
+        for j in 1:n, i in 1:n
+            Hinv[i, j] -= (r^2 * yHy + r) * s[i] * s[j] - r * (Hy[i] * s[j] + s[i] * Hy[j])
+        end
+    end
+    w, L, g = wnew, Lnew, gnew
+end
+return w, L, its
+"""

@@ -1,0 +1,78 @@
+---
+title: "Missing physics: does a UDE predict beyond its data better than a neural ODE?"
+author: "Your name"
+format: html
+---
+
+<!--
+How this report is checked (`tutor case check <dir> 3`):
+
+* One `## ` section per step of the method, with exactly these headings
+  (a longer heading that starts with one is fine).
+* Every number you quote from your study is tagged right after it:
+  `13{claim:wins}`, `ude{claim:choice}`. The checker compares it with what
+  your study() returned: half a unit in the last digit you wrote is
+  allowed, nothing more; integers written without a point must be exact.
+  Write numbers, not inline code: the checker does not run Quarto.
+* Some claims must sit together in one paragraph (the comparison, the
+  p-value with the wins, the moved starts next to the original count, the
+  final losses, the longer training, the short window, the noisier
+  re-check, the validity range). `tutor case show ude` lists every claim,
+  its section and the required evidence.
+* Your estimate goes in the Scales section with an {estimate:noise_floor}
+  tag. It is never graded; the check prints it next to what you measured.
+
+No software grades the reasoning. The rubric (`tutor case show ude
+--rubric`) is for you, a peer or an instructor.
+-->
+
+## Question
+
+State the question, the quantity of interest, the decision rule and what
+size of difference counts. Quote the operating point: training window
+ending at ...{claim:t_train}, test window ending at ...{claim:t_test},
+noise ...{claim:noise_level}, ...{claim:n_seeds} starts.
+
+## Scales and estimate
+
+The models' sizes against the data (...{claim:n_weights} weights,
+...{claim:n_obs} observed numbers); your estimate of the noise floor,
+written before any training: ...{estimate:noise_floor}; the floor the
+drawn noise gives: ...{claim:noise_floor}.
+
+## Model and assumptions
+
+The true system, the reference solution and its error
+(...{claim:ref_diff}), the models' integrator and its error
+(...{claim:rk4_err}), the gradient, the training protocol, and the test
+error's definition.
+
+## Method choice
+
+The wins out of the starts, both median errors and the verdict, in one
+paragraph; the median error ratio ...{claim:err_ratio}; why one model
+predicts better.
+
+## Verification
+
+The gradient against an independent method (...{claim:grad_err}); both
+models' final losses in units of the noise floor, in one paragraph; the
+answer after more training, in one paragraph.
+
+## Validation
+
+Has the UDE learned the missing term where the data are
+(...{claim:term_err})? A training window too short: what each model then
+predicts, in one paragraph, and why.
+
+## Uncertainty and sensitivity
+
+The sign test's p-value next to the wins; the count from starts moved by
+one unit in the last place, next to the original, with its verdict; the
+noisier re-check, the ratio, and whether the conclusion holds, in one
+paragraph.
+
+## Claims and limits
+
+Your claims, the evidence for each, the limitations, and the range where
+the conclusion was tested, in one paragraph. Nothing beyond it.

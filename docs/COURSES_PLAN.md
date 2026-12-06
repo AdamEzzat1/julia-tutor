@@ -340,9 +340,26 @@ three base-env cases. None has been piloted. One departure from this table:
 Robertson does not reuse odeint. It needs an implicit method, so it has its
 own explicit Bogacki-Shampine 3(2) step, a Rosenbrock ROS2 step and a shared
 controller, and it compares them by measured work (right-hand sides plus 3
-per Jacobian) rather than by step counts alone. The rest (#4, #5, #7, #8 and
-the capstones) need the sciml, science or epidemic environments, or a pilot
-of an earlier case, and are not started.
+per Jacobian) rather than by step counts alone.
+
+**Status (2026-12-03).** #4 UDE missing physics (`projects/ude`, sciml env)
+is built: 8 holes over 2 stages (network and its reverse mode, the UDE
+right-hand side and its pullback, RK4, the discrete adjoint, Adam, BFGS),
+all stdlib plus StableRNGs, so it does not use the student's odeint or
+the SciML packages that M10 names. Its milestone-3 bounds are calibrated
+over 13 rounding-level variants (docs/CASES.md). Not piloted. #5
+epidemic identifiability (`projects/ident`, scicomp env) is built: 8
+holes over 2 stages (SIR, RK4, the observation model, the Poisson
+likelihood, Nelder-Mead, a finite-difference Hessian, the profile and its
+interval), stdlib plus StableRNGs. It stands alone rather than extending
+the epidemic guided project, so the cross-course prerequisite is advice,
+not code reuse. Not piloted. #8 SINDy under noise (`projects/sindy`,
+sciml env) is built: 8 holes over 2 stages (Lorenz, RK4, the polynomial
+library, central differences, a Savitzky-Golay derivative, Householder
+QR, STLSQ, the support counts), stdlib plus StableRNGs. It extends unit
+46 from Lotka-Volterra to Lorenz and finds that the noise in the
+library's variables, not in the derivative, sets the recovery cliff. Not
+piloted. The rest (#7 and the capstones) are not started.
 
 **Cut, with reasons:**
 

@@ -1,0 +1,26 @@
+== tutor explain: ident, stage 1 ==
+
+Start here: hole `expected_cases` at src/IdentKit.jl:100
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: observation-model.
+
+Tests: 7/8 testsets pass
+  FAIL IdentKit/expected cases  [2 failed, 0 errored; depends on: expected_cases, rk4_step, sir]
+       test/runtests.jl:64 FAIL isapprox(tot, 0.3 * POP * ((1 - I0) - S80); rtol = 1.0e-10)  evaluated: isapprox(154060.24, 2727.1193; rtol = 1.0e-10)
+       test/runtests.jl:75 FAIL isapprox(r, 0.28; rtol = 0.03)  evaluated: isapprox(0.43843301, 0.28; rtol = 0.03)
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. expected_cases     1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:100
+  2. sir                0.71  implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:66
+  3. rk4_step           0.71  implemented  failing-deps=1 passing-deps=1  src/IdentKit.jl:82
+  4. poisson_nll        0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:122
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations expected_cases(8 days, m = 8): 1  (reference 1)
+  allocations poisson_nll(8 days): 0  (reference 0)
+  allocations rk4_step(sir): 0  (reference 0)
+  allocations sir: 0  (reference 0)
+  JET: not used by this project's measurements

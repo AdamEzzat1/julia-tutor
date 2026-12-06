@@ -1,0 +1,94 @@
+# Report fixtures for the claim checker (`tutor case verify ude`).
+# Each is the reference report with `find[i]` replaced by `replace[i]`
+# (first occurrence), checked against the reference study's values. The
+# checker must give exactly the finding codes in `expect`, no more, no
+# fewer. `rerun_differs` names a claim whose value the simulated second
+# run changes by one ulp (or, for a word, to another word).
+
+[[fixture]]
+name = "wrong-integer-wins"
+find = ["13{claim:wins} of\n16{claim:n_seeds}"]
+replace = ["12{claim:wins} of\n16{claim:n_seeds}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "rounded-wrongly"
+# 0.05696 rounds to 0.057; 0.058 is off by more than half a unit.
+find = ["0.057{claim:med_ude}"]
+replace = ["0.058{claim:med_ude}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "too-coarse"
+# min_digits = 2 for p_ude: 0.01 is within half a unit of 0.0106 but has
+# one significant digit.
+find = ["0.011{claim:p_ude}"]
+replace = ["0.01{claim:p_ude}"]
+expect = ["claim-too-coarse"]
+
+[[fixture]]
+name = "wrong-word"
+find = ["fails{claim:robust_holds}"]
+replace = ["holds{claim:robust_holds}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "word-not-allowed"
+find = ["ude{claim:choice}"]
+# Words are compared ignoring case (UDE is accepted); "universal" is not
+# one of ude, node, neither.
+replace = ["universal{claim:choice}"]
+expect = ["claim-mismatch"]
+
+[[fixture]]
+name = "value-in-inline-code"
+find = ["3.6{claim:err_ratio}"]
+replace = ["`{julia} S[\"err_ratio\"]`{claim:err_ratio}"]
+expect = ["claim-no-value"]
+
+[[fixture]]
+name = "unknown-claim"
+find = ["0.30{claim:med_node} for the neural ODE"]
+replace = ["0.30{claim:med_node} for the neural ODE (5.2 times larger{claim:med_ratio})"]
+expect = ["claim-unknown"]
+
+[[fixture]]
+name = "missing-section"
+find = ["## Validation"]
+replace = ["### Validation"]
+# The section's text now belongs to Verification: the section is missing
+# and its claims are in the wrong section.
+expect = ["claim-wrong-section", "section-missing"]
+
+[[fixture]]
+name = "split-evidence"
+# The moved starts in a paragraph of their own: the new count without the
+# original it should be compared with.
+find = ["starts instead of\n13{claim:wins}, and"]
+replace = ["starts.\n\nBefore, 13{claim:wins}, and"]
+expect = ["evidence-split"]
+
+[[fixture]]
+name = "missing-claim-and-evidence"
+find = ["at most\n4.1e-13{claim:ref_diff}, so"]
+replace = ["very little, so"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "tag-in-comment-is-not-a-claim"
+find = ["neither{claim:robust_choice}"]
+replace = ["neither <!-- {claim:robust_choice} -->"]
+expect = ["claim-missing", "evidence-missing"]
+
+[[fixture]]
+name = "estimate-missing"
+find = ["9.6e-5{estimate:noise_floor}"]
+replace = ["9.6e-5"]
+expect = ["estimate-missing"]
+
+[[fixture]]
+name = "not-reproducible"
+find = []
+replace = []
+rerun_differs = "med_ude"
+expect = ["not-reproducible"]

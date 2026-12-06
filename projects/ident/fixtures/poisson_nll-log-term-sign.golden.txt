@@ -1,0 +1,26 @@
+== tutor explain: ident, stage 1 ==
+
+Start here: hole `poisson_nll` at src/IdentKit.jl:125
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: likelihood.
+
+Tests: 7/8 testsets pass
+  FAIL IdentKit/poisson likelihood  [2 failed, 0 errored; depends on: poisson_nll]
+       test/runtests.jl:83 FAIL isapprox(poisson_nll([3, 0, 5], [2.0, 1.5, 5.0]), ((2 - 3 * log(2)) + 1.5 + 5) - 5 * log(5); rtol = 8 * EPS)  evaluated: isapprox(18.626631, -1.6266311; rtol = 1.7763568e-15)
+       test/runtests.jl:87 FAIL nll(5.0) < nll(4.99) && nll(5.0) < nll(5.01)
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. poisson_nll        1.0   implemented  failing-deps=1 passing-deps=0  src/IdentKit.jl:125
+  2. sir                0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:66
+  3. rk4_step           0.0   implemented  failing-deps=0 passing-deps=2  src/IdentKit.jl:82
+  4. expected_cases     0.0   implemented  failing-deps=0 passing-deps=1  src/IdentKit.jl:100
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations expected_cases(8 days, m = 8): 1  (reference 1)
+  allocations poisson_nll(8 days): 0  (reference 0)
+  allocations rk4_step(sir): 0  (reference 0)
+  allocations sir: 0  (reference 0)
+  JET: not used by this project's measurements

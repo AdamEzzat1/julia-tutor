@@ -18,7 +18,12 @@ using Heat1D, TOML
 const OUT = ARGS[1]
 results = Dict{String,Any}()
 
-const P, _EX = mms_problem(1.0)
+# The manufactured problem of `mms_problem(1.0)`, built here with the
+# constructor: mms_problem is a hole, and calling it here would stop the
+# whole script on a starter.
+_exact(x, t) = exp(-t) * sinpi(x) + x^2 * cos(t)
+_source(x, t) = -exp(-t) * sinpi(x) - x^2 * sin(t) - (-pi^2 * exp(-t) * sinpi(x) + 2 * cos(t))
+const P = HeatProblem(1.0, x -> _exact(x, 0.0), _source, t -> _exact(0.0, t), t -> _exact(1.0, t))
 const PT = typeof(P)
 const V = Vector{Float64}
 const INFERENCE_TARGETS = [

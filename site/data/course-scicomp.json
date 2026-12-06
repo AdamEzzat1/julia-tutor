@@ -7694,7 +7694,7 @@
       ],
       "status": "ready",
       "summary": "A two-compartment model of a drug taken by mouth, from equations to answers: the linear system and its three phases, repeated doses as callbacks checked against a matrix-exponential superposition, exposure (AUC) from the solution and from sampled data, a Gauss-Newton fit to simulated noisy concentrations that finds two equally good answers (and the same clearance in both), and an ensemble over patients with a Monte Carlo interval checked against an exact mean. A teaching model: real pharmacometrics uses dedicated population (NLME) tools.",
-      "title": "Case study: a pharmacokinetic model",
+      "title": "Pharmacokinetics: a case study from equations to answers",
       "track": "scicomp"
     },
     {
@@ -8145,7 +8145,7 @@
       ],
       "status": "ready",
       "summary": "Two models from electrical engineering. An RLC circuit written as node equations (Kirchhoff's current law at each node) becomes a mass-matrix DAE, checked against the analytic step response, and assembled by stamping components into matrices, which is what an acausal modelling tool automates. Then economic dispatch as a linear program: the merit order, a price read from the dual of the demand constraint and checked by perturbing demand, what happens at a capacity breakpoint, and locational prices when a transmission line is congested.",
-      "title": "Case study: a circuit and an energy dispatch market",
+      "title": "Circuits and markets: a case study in DAEs and duality",
       "track": "scicomp"
     }
   ]
