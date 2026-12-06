@@ -3,6 +3,7 @@
 // recorded readouts must still be in the files they name.
 import { describe, expect, it } from "vitest";
 import hud from "../../site/assets/hud-v2.js?raw";
+import hud3 from "../../site/assets/hud-v3.js?raw";
 import hudSwitch from "../../site/assets/hud-switch.js?raw";
 import symdiffBaseline from "../../projects/symdiff/measure_baseline.toml?raw";
 import quarto from "../../site/_quarto.yml?raw";
@@ -30,11 +31,22 @@ describe("HUD backgrounds", () => {
   });
 
   it("every HUD script is published and the switch loads them", () => {
-    for (const f of ["assets/hud-v2.js", "assets/hud-switch.js"]) expect(quarto).toContain(`- ${f}`);
+    for (const f of ["assets/hud-v2.js", "assets/hud-v3.js", "assets/hud-switch.js"]) expect(quarto).toContain(`- ${f}`);
     expect(quarto).toContain('src="assets/hud-switch.js"');
     // every file the switch can load is one of the published ones
     const files = [...hudSwitch.matchAll(/^\s*\{ id: .*file: "([^"]+)"/gm)].map((m) => m[1]);
-    expect(files).toEqual(["hud-v2.js"]);
+    expect(files).toEqual(["hud-v2.js", "hud-v3.js"]);
     for (const f of files) expect(quarto).toContain(`- assets/${f}`);
+  });
+
+  it("draft 3 shows only values it computes: no randomness, no copied readouts", () => {
+    expect(hud3).not.toMatch(/Math\.random/);
+    expect(hud3).not.toMatch(/performance\.now\(\)\s*[-/]/); // state follows the frame count, not the clock
+    // the systems it names in its captions are the ones it integrates
+    expect(hud3).toContain("e = 0.5, a = 1");
+    expect(hud3).toContain("Math.sqrt((1 + e) / (1 - e))");
+    expect(hud3).toContain("10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z");
+    expect(hud3).toContain("RK4, dt = 0.01");
+    expect(hud3).toContain("const h = 0.01");
   });
 });

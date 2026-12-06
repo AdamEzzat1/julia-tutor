@@ -8,6 +8,7 @@ project:
     - assets/app/app.js
     - assets/app/app.css
     - assets/hud-v2.js
+    - assets/hud-v3.js
     - assets/hud-switch.js
     - assets/figures/**
     - assets/diagrams/**
