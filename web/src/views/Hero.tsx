@@ -32,6 +32,7 @@ export function HeroView() {
   return (
     <div className="jt-grid" style={{ gap: "1.5rem" }}>
       <section className="jt-hero">
+        <div className="jt-hero-text">
         <div className="jt-eyebrow"><span className="jt-pips" aria-hidden="true"><i /><i /><i /></span>&nbsp; Julia {data.julia} · rule-based, no LLM in the feedback</div>
         <h2 style={{ marginTop: "0.6rem", maxWidth: "48rem" }}>Scientific computing and scientific ML in Julia, with feedback you can <em>trace back</em>.</h2>
         <p className="lede" style={{ maxWidth: "48rem" }}>
@@ -39,6 +40,22 @@ export function HeroView() {
           by running it. Practice problems are graded on your machine, in a sandbox: correctness first, then speed,
           memory and type stability against a reference solution.
         </p>
+        <div className="jt-hero-actions">
+          <a className="jt-btn primary" href={landingHref("core")}>Start Core Julia</a>
+          <a className="jt-btn" href="course.html">Units and practice</a>
+        </div>
+        <ul className="jt-hero-courses" aria-label="Courses at a glance">
+          {course.courses.map((c) => (
+            <li key={c.id} className={c.status === "ready" ? "ready" : "building"}>
+              <span className="name">{c.id.toUpperCase()}</span>
+              <span>{c.units.length} units</span>
+              <span>{c.status === "ready" ? "ready" : "in progress"}</span>
+            </li>
+          ))}
+        </ul>
+        </div>
+        {/* Filled by the "Instruments" HUD (site/assets/hud-v3.js); hidden otherwise. */}
+        <div className="jt-hud-slot" aria-hidden="true" />
       </section>
 
       <section aria-label="Courses" className="jt-paths">

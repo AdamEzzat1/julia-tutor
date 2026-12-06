@@ -39,7 +39,9 @@ describe("HUD backgrounds", () => {
     for (const f of files) expect(quarto).toContain(`- assets/${f}`);
   });
 
-  it("draft 3 shows only values it computes: no randomness, no copied readouts", () => {
+  it("draft 3 computes what it shows (one recorded value, with its file); no randomness", () => {
+    expect(hud3).toContain('"recorded: conv_order 5.18 · odeint/case/report_fixtures.toml"');
+    expect(odeintReport).toContain("5.18{claim:conv_order}");
     expect(hud3).not.toMatch(/Math\.random/);
     expect(hud3).not.toMatch(/performance\.now\(\)\s*[-/]/); // state follows the frame count, not the clock
     // the systems it names in its captions are the ones it integrates

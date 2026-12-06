@@ -2,7 +2,8 @@
 // panel of its live figures, a small Lorenz scope and a strip chart of r(t).
 //
 // House rules, same as the tutor's: every number shown is computed here, live,
-// from the stated equation. Nothing is random and nothing is recorded: the orbit
+// from the stated equation, except one recorded value under the strip chart,
+// shown with the file it comes from (web/src/hud.test.ts checks it). Nothing is random: the orbit
 // is velocity Verlet (as in case-odeint), the Lorenz trace is RK4 (unit 24), and
 // the state depends only on the frame count, so a still frame is reproducible.
 //
@@ -31,7 +32,8 @@
   canvas.className = "jt-hud";
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
-  const ctx = canvas.getContext("2d");
+  const bg = canvas.getContext("2d");
+  let ctx = bg; // the drawing target: the background canvas, or the hero slot's canvas
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const params = new URLSearchParams(location.search);
   const frozen = params.has("hudt") ? parseFloat(params.get("hudt")) || 0 : null; // test hook: still frame at t seconds
@@ -154,7 +156,7 @@
   const NAT = (() => {
     const CW = 600, R = 175, X = R + 12, Y = R + 12, px = X + R + 34, pw = CW - px, lr = 70, ly = 200 + lr;
     const sy = Math.max(Y + R + 70, ly + lr + 64); // below both captions
-    return { CW, CH: sy + 60, X, Y, R, px, pw, pt: 0, lx: px + pw / 2, ly, lr, strip: { x0: 0, x1: CW, y0: sy, y1: sy + 50 } };
+    return { CW, CH: sy + 76, X, Y, R, px, pw, pt: 0, lx: px + pw / 2, ly, lr, strip: { x0: 0, x1: CW, y0: sy, y1: sy + 50 } };
   })();
   // a narrow column for side margins: scope, figures, Lorenz scope, stacked
   const COL = (() => {
@@ -285,6 +287,30 @@
     ctx.strokeStyle = rgba(pal.B, 0.8); ctx.beginPath();
     K.rh.forEach((r, i) => { const x = s.x0 + i / STRIP * (s.x1 - s.x0), y = s.y1 - (r - 0.4) / 1.2 * (s.y1 - s.y0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke();
+    font(10, 400); ctx.fillStyle = rgba(pal.M, 0.95); ctx.textAlign = "right";
+    ctx.fillText(RECORDED, s.x1, s.y1 + 18); ctx.textAlign = "left";
+  }
+  // Recorded, not computed: the fitted convergence order from the odeint case's report.
+  const RECORDED = "recorded: conv_order 5.18 · odeint/case/report_fixtures.toml";
+
+  // ---- hero slot ---------------------------------------------------------------
+  // The homepage hero has a slot (.jt-hud-slot, shown by CSS only when body has
+  // jt-hud-v3 and the window is wide). When it is there, the full cluster is drawn
+  // into it, beside the headline and at full strength, and the background stays empty.
+  let sc = null;
+  function slotEl() { const el = document.querySelector(".jt-hud-slot"); return el && el.clientWidth >= 480 ? el : null; }
+  function drawSlot(el, t) {
+    if (!sc || sc.parentNode !== el) { sc = document.createElement("canvas"); sc.setAttribute("aria-hidden", "true"); el.appendChild(sc); }
+    const w = el.clientWidth, h = el.clientHeight, cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (sc.width !== cw || sc.height !== ch) { sc.width = cw; sc.height = ch; }
+    const s = Math.min(1, w / NAT.CW, h / NAT.CH), saved = place;
+    place = { mode: "full", s, x: (w - NAT.CW * s) / 2, y: (h - NAT.CH * s) / 2 };
+    ctx = sc.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.translate(place.x, place.y); ctx.scale(s, s);
+    keplerScope(t); panel(); lorenzScope(); strip();
+    ctx.restore();
+    ctx = bg; place = saved;
   }
 
   // ---- frame -------------------------------------------------------------------
@@ -294,6 +320,8 @@
     if (rectsDirty || now - lastRectScan > 1000) scanRects(now);
     ctx.clearRect(0, 0, W, H);
     const t = frames / FPS;
+    const el = slotEl();
+    if (el) { drawSlot(el, t); return; }
     if (!place) choosePlace(true);
     ctx.save(); ctx.translate(place.x, place.y); ctx.scale(place.s, place.s);
     keplerScope(t);
@@ -316,6 +344,7 @@
   }
 
   window.__jtHudDebug = () => ({ place, frames, rects: rects.length, W, H }); // for tests
+  document.body.classList.add("jt-hud-v3"); // shows the hero slot (web/src/styles.css)
   reset(); readPalette(); resize(); start();
   window.addEventListener("resize", () => { resize(); if (still()) start(); });
   window.addEventListener("scroll", () => { rectsDirty = true; if (still()) start(); }, { passive: true });

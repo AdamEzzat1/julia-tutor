@@ -373,6 +373,24 @@ body.quarto-dark {
   background: radial-gradient(120% 90% at 0% 0%, transparent 40%, var(--jt-panel) 85%);
 }
 .jt-hero > * { position: relative; z-index: 1; }
+.jt-hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem; }
+.jt-hero-actions .jt-btn { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.jt-hero-courses { list-style: none; padding: 0; margin: 1.6rem 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem;
+  font: 400 0.72rem var(--jt-mono, "JetBrains Mono", ui-monospace, monospace); color: var(--jt-muted); }
+.jt-hero-courses li { border-top: 2px solid var(--jt-rule-strong); padding-top: 0.35rem; display: grid; gap: 0.15rem; }
+.jt-hero-courses li.ready:nth-child(1) { border-color: var(--jt-purple); }
+.jt-hero-courses li.ready:nth-child(2) { border-color: var(--jt-blue); }
+.jt-hero-courses li.ready:nth-child(3) { border-color: var(--jt-green); }
+.jt-hero-courses li.building { border-top-style: dashed; }
+@media (max-width: 600px) { .jt-hero-courses { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.jt-hero-courses .name { color: var(--jt-ink-2); letter-spacing: 0.04em; }
+/* The "Instruments" HUD (site/assets/hud-v3.js) adds body.jt-hud-v3 and draws into this slot. */
+.jt-hud-slot { display: none; }
+.jt-hud-slot canvas { display: block; width: 100%; height: 100%; }
+@media (min-width: 1100px) {
+  body.jt-hud-v3 .jt-hero { display: grid; grid-template-columns: minmax(0, 1fr) 540px; column-gap: 2rem; align-items: center; }
+  body.jt-hud-v3 .jt-hud-slot { display: block; height: 500px; }
+}
 .jt-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem; align-items: center; }
 @media (max-width: 900px) { .jt-hero-grid { grid-template-columns: minmax(0, 1fr); } .jt-hero { padding: 1.25rem; } }
 .jt-hero h2 { font-size: 2.3rem; line-height: 1.12; font-weight: 600; }
