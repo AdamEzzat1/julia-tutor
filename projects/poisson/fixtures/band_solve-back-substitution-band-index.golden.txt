@@ -1,0 +1,35 @@
+== tutor explain: poisson, stage 1 ==
+
+Start here: hole `band_solve` at src/PoissonKit.jl:203
+  why: 3 of the 3 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: triangular-solves.
+
+Tests: 3/6 testsets pass
+  FAIL band_solve  [2 failed, 0 errored; depends on: band_cholesky, band_solve]
+       test/runtests.jl:104 FAIL relerr(x, u) < 10 * 14 * 6 * EPS  evaluated: 0.461599 < 1.8651747e-13
+       test/runtests.jl:108 FAIL relerr(b2, u) < 10 * 14 * 6 * EPS  evaluated: 0.461599 < 1.8651747e-13
+  FAIL cg  [2 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]
+       test/runtests.jl:131 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 0.31111999 < 1.03e-6
+       test/runtests.jl:144 FAIL cg!(x0, A!, f; tol = 1.0e-8) == 0  evaluated: 47 == 0
+  FAIL pcg  [1 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]
+       test/runtests.jl:198 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 0.31111999 < 1.03e-6
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. band_solve         1.0   implemented  failing-deps=3 passing-deps=0  src/PoissonKit.jl:203
+  2. band_cholesky      0.87  implemented  failing-deps=3 passing-deps=1  src/PoissonKit.jl:170
+  3. cg                 0.82  implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243
+  4. apply_laplacian    0.67  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:116
+  5. pcg                0.58  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330
+  6. ssor_apply         0.41  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations apply_laplacian!(N = 31): 0  (reference 0)
+  allocations band_cholesky!(N = 31): 0  (reference 0)
+  allocations band_solve!(N = 31): 0  (reference 0)
+  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)
+  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)
+  allocations ssor_apply!(N = 31): 0  (reference 0)
+  JET: not used by this project's measurements

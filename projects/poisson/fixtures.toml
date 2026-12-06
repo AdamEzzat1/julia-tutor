@@ -1,0 +1,216 @@
+# Explain fixtures for poisson: realistic buggy student versions, one bug each.
+#
+# Each fixture is the reference with exactly one hole replaced by `body`, at
+# starter `stage`. `tutor fixtures poisson` runs explain on each and writes
+# fixtures/<name>.golden.txt; `--check` re-runs and diffs (verify_all.sh).
+# expect_start: the hole explain's "Start here" must name.
+
+[[fixture]]
+name = "apply_laplacian-transposed-numbering"
+hole = "apply_laplacian"
+stage = 1
+expect_start = "apply_laplacian"
+misconception = "grid-numbering"
+description = "the unknown numbered column by column (k = j + (i - 1) N) while the neighbour offsets stay row by row: the boundary tests guard the wrong neighbours, so values wrap across grid rows"
+body = """
+s = 1.0 / grid_h(N)^2
+for j in 1:N, i in 1:N
+    k = j + (i - 1) * N
+    v = 4 * u[k]
+    i > 1 && (v -= u[k-1])
+    i < N && (v -= u[k+1])
+    j > 1 && (v -= u[k-N])
+    j < N && (v -= u[k+N])
+    y[k] = s * v
+end
+return y
+"""
+
+[[fixture]]
+name = "apply_laplacian-sign-of-laplacian"
+hole = "apply_laplacian"
+stage = 1
+expect_start = "apply_laplacian"
+misconception = "laplacian-sign"
+description = "Δu instead of -Δu: the neighbours added and 4u subtracted, so the matrix is negative definite and Cholesky meets a negative pivot at once"
+body = """
+s = 1.0 / grid_h(N)^2
+for j in 1:N, i in 1:N
+    k = i + (j - 1) * N
+    v = -4 * u[k]
+    i > 1 && (v += u[k-1])
+    i < N && (v += u[k+1])
+    j > 1 && (v += u[k-N])
+    j < N && (v += u[k+N])
+    y[k] = s * v
+end
+return y
+"""
+
+[[fixture]]
+name = "band_cholesky-update-before-scaling"
+hole = "band_cholesky"
+stage = 1
+expect_start = "band_cholesky"
+misconception = "factorization-order"
+description = "the trailing update done with column k of A before it is divided by L[k, k]: every update is too large by a factor A[k, k], and a later pivot goes negative"
+body = """
+p = size(B, 1) - 1
+n = size(B, 2)
+for k in 1:n
+    B[1, k] > 0 || throw(ArgumentError("band_cholesky!: pivot $k is not positive"))
+    m = min(p, n - k)
+    for dj in 1:m
+        j = k + dj
+        for di in dj:m
+            B[di-dj+1, j] -= B[di+1, k] * B[dj+1, k]
+        end
+    end
+    lkk = sqrt(B[1, k])
+    B[1, k] = lkk
+    for d in 1:m
+        B[d+1, k] /= lkk
+    end
+end
+return B
+"""
+
+[[fixture]]
+name = "band_solve-back-substitution-band-index"
+hole = "band_solve"
+stage = 1
+expect_start = "band_solve"
+misconception = "band-storage-indexing"
+description = "in back substitution, row k of L' is column k of L, stored as L[d + 1, k]; this version reads L[d + 1, k + d] (column k + d), a different entry of the band"
+body = """
+p = size(L, 1) - 1
+n = size(L, 2)
+if x !== b
+    for k in 1:n
+        x[k] = b[k]
+    end
+end
+for k in 1:n
+    x[k] /= L[1, k]
+    xk = x[k]
+    for d in 1:min(p, n - k)
+        x[k+d] -= L[d+1, k] * xk
+    end
+end
+for k in n:-1:1
+    s = x[k]
+    for d in 1:min(p, n - k)
+        s -= L[d+1, k+d] * x[k+d]
+    end
+    x[k] = s / L[1, k]
+end
+return x
+"""
+
+[[fixture]]
+name = "cg-beta-inverted"
+hole = "cg"
+stage = 1
+expect_start = "cg"
+misconception = "conjugacy-update"
+description = "beta = (r_old . r_old) / (r_new . r_new): upside down, so beta is large instead of small and the directions stop being conjugate"
+body = """
+n = length(b)
+r = Vector{Float64}(undef, n)
+q = Vector{Float64}(undef, n)
+applyA!(q, x)
+for k in 1:n
+    r[k] = b[k] - q[k]
+end
+p = copy(r)
+rr = dot_loop(r, r)
+stop = tol * norm_loop(b)
+it = 0
+while sqrt(rr) > stop && it < maxit
+    applyA!(q, p)
+    alpha = rr / dot_loop(p, q)
+    for k in 1:n
+        x[k] += alpha * p[k]
+        r[k] -= alpha * q[k]
+    end
+    rr_new = dot_loop(r, r)
+    beta = rr / rr_new
+    rr = rr_new
+    for k in 1:n
+        p[k] = r[k] + beta * p[k]
+    end
+    it += 1
+end
+return it
+"""
+
+[[fixture]]
+name = "ssor_apply-omega-left-out-of-the-sweeps"
+hole = "ssor_apply"
+stage = 1
+expect_start = "ssor_apply"
+misconception = "relaxation-parameter"
+description = "the sweeps divide by D instead of D / omega, while the middle scaling keeps (2 - omega) / omega: still symmetric and positive, so PCG converges, but it is not SSOR unless omega = 1"
+body = """
+s = 1.0 / grid_h(N)^2
+d = 4s
+for j in 1:N, i in 1:N
+    k = i + (j - 1) * N
+    v = r[k]
+    i > 1 && (v += s * z[k-1])
+    j > 1 && (v += s * z[k-N])
+    z[k] = v / d
+end
+c = (2 - omega) / omega * 4s
+for k in 1:N*N
+    z[k] *= c
+end
+for j in N:-1:1, i in N:-1:1
+    k = i + (j - 1) * N
+    v = z[k]
+    i < N && (v += s * z[k+1])
+    j < N && (v += s * z[k+N])
+    z[k] = v / d
+end
+return z
+"""
+
+[[fixture]]
+name = "pcg-alpha-from-plain-cg"
+hole = "pcg"
+stage = 1
+expect_start = "pcg"
+misconception = "preconditioned-inner-product"
+description = "alpha = (r . r) / (p . q) copied from plain CG: with a preconditioner the step must use (r . z); the iteration still runs but loses conjugacy"
+body = """
+n = length(b)
+r = Vector{Float64}(undef, n)
+q = Vector{Float64}(undef, n)
+z = Vector{Float64}(undef, n)
+applyA!(q, x)
+for k in 1:n
+    r[k] = b[k] - q[k]
+end
+applyM!(z, r)
+p = copy(z)
+rz = dot_loop(r, z)
+stop = tol * norm_loop(b)
+it = 0
+while norm_loop(r) > stop && it < maxit
+    applyA!(q, p)
+    alpha = dot_loop(r, r) / dot_loop(p, q)
+    for k in 1:n
+        x[k] += alpha * p[k]
+        r[k] -= alpha * q[k]
+    end
+    applyM!(z, r)
+    rz_new = dot_loop(r, z)
+    beta = rz_new / rz
+    rz = rz_new
+    for k in 1:n
+        p[k] = z[k] + beta * p[k]
+    end
+    it += 1
+end
+return it
+"""

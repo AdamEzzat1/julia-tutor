@@ -190,6 +190,7 @@ and that risk is unmeasured.
 | `ude` | sciml | Does a UDE predict (3, 6] better than a neural ODE, over 16 fixed starts? | training is chaotic (one ulp moves single outcomes), and a short window makes the UDE run away | fails: with four times the noise the advantage is gone |
 | `ident` | scicomp | Which of beta, gamma and rho do 80 (or 12) days of daily SIR counts identify? | early growth fixes only beta - gamma and rho beta; a Wald interval on that ridge is finite and wrong | holds as a verdict (all three), but overdispersed counts drop gamma's coverage from 19 to 7 of 20 |
 | `sindy` | sciml | Does a Savitzky-Golay derivative move the noise level up to which STLSQ recovers Lorenz exactly? | the noise in the library's variables, not the derivative, sets the cliff; a wide window loses the weakest true term with no noise | fails: with a degree-3 library smoothing gains one level (a decision 3.2e-7 from the threshold) |
+| `poisson` | scicomp | Banded Cholesky, CG or SSOR-PCG: the fewest operations to reach 0.1 x the discretization error, N = 15 to 255? (the capstone: one stage, a study.jl with only the operating point and cost model) | the eigenvector right-hand side lets CG finish in one iteration; a stop at h^2 misses the target (0.48) | fails: with twenty right-hand sides Cholesky factors once and wins up to N = 63 (PCG wins on every grid for one) |
 
 Each has the same layout (`projects/<p>/case/`) and is checked by the same
 `tutor case verify`: the reference passes every milestone, every hole's

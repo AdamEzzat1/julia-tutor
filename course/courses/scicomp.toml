@@ -9,7 +9,7 @@ units = ["30-floating-point", "31-convergence", "32-dense-linear-algebra", "33-s
          "34-pde-discretization", "35-stiffness", "36-daes", "37-stochastic-delay-uq",
          "38-constrained-optimization", "39-integer-modelling", "40-parallel", "41-case-pharmacokinetics",
          "42-case-circuit-market"]
-projects = ["odeint", "heat", "robertson", "ident"]
+projects = ["odeint", "heat", "robertson", "ident", "poisson"]
 guided = []
 
 [[outcome]]
@@ -22,8 +22,8 @@ assessed_by = ["31-convergence", "34-pde-discretization", "project:odeint", "pro
 
 [[outcome]]
 text = "Choose a linear solver, ODE method or preconditioner and justify the choice with measurements."
-assessed_by = ["33-sparse-iterative", "35-stiffness", "36-daes", "project:odeint", "project:heat", "project:robertson"]
-planned = ["Poisson capstone"]
+assessed_by = ["33-sparse-iterative", "35-stiffness", "36-daes", "project:odeint", "project:heat", "project:robertson",
+               "project:poisson"]
 
 [[outcome]]
 text = "Formulate a constrained or integer model whose relaxation and duals mean something."
@@ -31,16 +31,18 @@ assessed_by = ["38-constrained-optimization", "39-integer-modelling", "42-case-c
 
 [[outcome]]
 text = "Separate verification (is the code right?) from validation (is the model right?), and do both."
-assessed_by = ["41-case-pharmacokinetics", "project:odeint", "project:heat", "project:robertson", "project:ident"]
+assessed_by = ["41-case-pharmacokinetics", "project:odeint", "project:heat", "project:robertson", "project:ident",
+               "project:poisson"]
 
 [[outcome]]
 text = "Quantify uncertainty and sensitivity in a quantity of interest, and say whether the conclusion survives it."
-assessed_by = ["37-stochastic-delay-uq", "41-case-pharmacokinetics", "project:odeint", "project:heat", "project:robertson", "project:ident"]
+assessed_by = ["37-stochastic-delay-uq", "41-case-pharmacokinetics", "project:odeint", "project:heat", "project:robertson",
+               "project:ident", "project:poisson"]
 
 [[outcome]]
 text = "Carry a problem through all eight steps of the method with little scaffolding, in a report whose numbers are checked."
-assessed_by = []
-planned = ["Poisson capstone", "finite-volume program"]
+assessed_by = ["project:poisson"]
+planned = ["finite-volume program"]
 
 # What `tutor sandbox pull scicomp` downloads, shown on the course's landing page.
 [setup]

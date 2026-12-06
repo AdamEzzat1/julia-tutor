@@ -1,0 +1,544 @@
+# The poisson case project (docs/CASES.md), the scientific-computing
+# course's capstone: direct against iterative solvers for the 2D Poisson
+# equation. It builds on units 31 to 34 (convergence, dense linear
+# algebra, sparse and iterative methods, PDE discretization) and on the
+# hole project in projects/poisson.
+# It has the least scaffolding of the scicomp cases: one starter stage,
+# and a study.jl that gives only the operating point and the cost model.
+# Milestone 1 is the six holes; milestone 2 is the study and the report.
+
+name = "poisson"
+project = "poisson"
+course = "scicomp"
+env = "base"
+title = "Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters"
+summary = "Write the five-point operator without forming the matrix, a banded Cholesky factorization and its solves, conjugate gradients, an SSOR preconditioner and preconditioned CG. Then decide, by counting operations on grids from 15 x 15 to 255 x 255, which solver reaches the discretization error's accuracy most cheaply, how each one's cost grows, and whether the answer survives twenty right-hand sides sharing one matrix."
+
+question = """
+-Δu = f on the unit square with u = 0 on the boundary is discretized by
+the five-point stencil on N x N interior points, N = 15, 31, 63, 127 and
+255 (up to 65 025 unknowns), with a manufactured solution whose
+discretization error is O(h^2). An answer only needs to be as accurate as
+the discretization: the solvers must reach an algebraic error at most 0.1
+times the discretization error. Which of banded Cholesky, conjugate
+gradients and SSOR-preconditioned CG does that with the fewest
+floating-point operations at each grid, how does each one's cost grow with
+N, and where does CG overtake Cholesky? Does the answer hold when twenty
+right-hand sides share the same matrix, so that Cholesky factors once?
+"""
+qoi = "For each solver and each grid: the operations (by the given cost model) to reach an algebraic error at most 0.1 times the discretization error, and the iterations for the iterative ones. Derived: the cheapest solver at the coarsest and finest grid, the first grid where CG and where PCG need fewer operations than Cholesky, and the growth exponents of the operations in N fitted on N = 63 to 255."
+accuracy = "Operation counts and iterations are integers and are exact (no stopping decision lies within 0.3% of its threshold). The growth exponents are fitted on three grids and quoted to two digits; they describe this range of N, not the limit N to infinity."
+emphasised = ["method", "verification", "validation", "uncertainty"]
+estimate_prompt = "Before writing any solver, estimate the number of operations of the banded Cholesky factorization at N = 255: the matrix has n = N^2 unknowns and bandwidth p = N, and for each of the n columns the factorization updates a triangle of about p^2 / 2 entries of the band, two operations each. Write the estimate in the report with an {estimate:flops_chol_max} tag."
+
+[data]
+kind = "manufactured, with the exact solution given"
+description = """
+No data are measured. The test problem is u(x, y) = (x - x^2)(y - y^4),
+with f = -Δu computed exactly (mms_rhs, mms_exact in PoissonKit). It is
+zero on the boundary and its fourth y-derivative is not zero, so the
+stencil's O(h^2) error is visible; the x-part is quadratic and the stencil
+is exact on it. The robustness check uses twenty other manufactured
+solutions x^a (1 - x) y^b (1 - y), a = 1 to 4, b = 2 to 6 (poly_problem in
+study.jl). Work is counted by a fixed cost model (operations per unknown
+for each kernel, given in study.jl), never timed: the answer is the same
+on every machine.
+"""
+
+[[data.difficulty]]
+what = "A test problem that is too simple hides bugs: sin(pi x) sin(2 pi y) is an eigenvector of the five-point matrix, so CG solves it in one iteration whatever the grid, and a convergence study on it says nothing about CG. The manufactured solution here is chosen to have no such structure."
+kc = "krylov-methods"
+
+[[data.difficulty]]
+what = "Solving to machine precision wastes work: the discretization error at N = 255 is about 5e-7, so iterating until the residual is 1e-14 buys digits the model does not have. The stopping tolerance must be tied to h^2, and it must be checked that the tie is tight enough (h^2 alone is not)."
+kc = "error-budget"
+
+[[data.difficulty]]
+what = "A banded factorization fills in: the band of A has three nonzeros per column, but the factor fills the whole band, N + 1 values per column. Its cost grows like N^4 and its memory like N^3, which is what eventually decides against it."
+kc = "banded-factorization"
+
+[[data.difficulty]]
+what = "Operation counts are a model of cost, not a measurement of time: memory traffic, cache use and vectorization are ignored, and a sparse factorization with a fill-reducing ordering (nested dissection) would change the direct method's exponents. The conclusion is about these three algorithms as written."
+kc = "preconditioning"
+
+[[milestone]]
+id = 1
+title = "The solvers: the operator, banded Cholesky, CG, SSOR and PCG"
+stage = 1
+goal = "Start the case (`tutor case start poisson <dir>`): all six holes are open from the start, and study.jl and report.qmd are added. Fill the holes until the visible tests pass (`tutor test <dir>`), then run `tutor case check <dir> 1`. The hidden acceptance tests use other grids, band matrices, operators and preconditioners, so code fitted to the visible tests does not pass."
+acceptance = "acceptance/m1.jl"
+steps = ["model", "method", "verification"]
+
+[[milestone]]
+id = 2
+title = "The study and the report"
+stage = 1
+goal = "Write study.jl (study()'s docstring is the whole spec; the rest of its design is yours) and report.qmd, then run `tutor case check <dir> 2`. This runs the hidden acceptance tests on what study() returns, runs study() twice in fresh processes, and checks every tagged number in the report against what your code computed. The reference study takes about 4 seconds on a laptop."
+acceptance = "acceptance/m2.jl"
+steps = ["question", "scales", "model", "method", "verification", "validation", "uncertainty", "report"]
+report = true
+
+# ---- the report's checked claims ---------------------------------------------------------------
+#
+# A claim is a value written in report.qmd immediately before a tag:
+# `58{claim:its_pcg_max}`, `pcg{claim:best_max}`. The value must equal what
+# your `study()` returns for that id: within half a unit of the last written
+# digit; integers written without a decimal point must be exact.
+
+[report]
+tolerance = "deterministic study (no random numbers, no clock): half a unit in the last written digit, nothing more"
+
+[[claim]]
+id = "n_min"
+section = "question"
+text = "the coarsest grid's interior points per side"
+
+[[claim]]
+id = "n_max"
+section = "question"
+text = "the finest grid's interior points per side"
+
+[[claim]]
+id = "n_grids"
+section = "question"
+text = "the number of grids"
+
+[[claim]]
+id = "unknowns_max"
+section = "question"
+text = "the number of unknowns on the finest grid"
+
+[[claim]]
+id = "target"
+section = "question"
+min_digits = 1
+text = "the largest allowed algebraic error, as a fraction of the discretization error"
+
+[[claim]]
+id = "tol_factor"
+section = "question"
+min_digits = 1
+text = "the iterative solvers' stopping tolerance, as a multiple of h^2"
+
+[[claim]]
+id = "n_rhs"
+section = "question"
+text = "the number of right-hand sides in the robustness check"
+
+[[claim]]
+id = "flops_chol_max"
+section = "scales"
+min_digits = 2
+text = "banded Cholesky's operations at the finest grid (factor and one solve)"
+
+[[claim]]
+id = "flops_cg_max"
+section = "scales"
+min_digits = 2
+text = "CG's operations at the finest grid"
+
+[[claim]]
+id = "flops_pcg_max"
+section = "scales"
+min_digits = 2
+text = "SSOR-PCG's operations at the finest grid"
+
+[[claim]]
+id = "mem_chol_mb"
+section = "scales"
+min_digits = 2
+text = "the megabytes banded Cholesky keeps at the finest grid"
+
+[[claim]]
+id = "mem_pcg_mb"
+section = "scales"
+min_digits = 2
+text = "the megabytes SSOR-PCG keeps at the finest grid"
+
+[[claim]]
+id = "disc_const"
+section = "model"
+min_digits = 2
+text = "the discretization error at the finest grid divided by h^2"
+
+[[claim]]
+id = "disc_order"
+section = "verification"
+min_digits = 3
+text = "the fitted order of the discretization error in h over all grids"
+
+[[claim]]
+id = "chol_resid"
+section = "verification"
+min_digits = 1
+text = "the largest relative residual of the Cholesky solutions"
+
+[[claim]]
+id = "ratio_worst"
+section = "verification"
+min_digits = 2
+text = "the largest algebraic error of the iterative solvers, as a fraction of the discretization error"
+
+[[claim]]
+id = "ratio_loose"
+section = "verification"
+min_digits = 2
+text = "the same at the coarsest grid when the solvers stop at h^2 instead"
+
+[[claim]]
+id = "its_sine"
+section = "verification"
+text = "CG's iterations on the eigenvector right-hand side"
+
+[[claim]]
+id = "best_min"
+section = "method"
+kind = "word"
+words = ["chol", "cg", "pcg"]
+text = "the solver with the fewest operations at the coarsest grid"
+
+[[claim]]
+id = "best_max"
+section = "method"
+kind = "word"
+words = ["chol", "cg", "pcg"]
+text = "the solver with the fewest operations at the finest grid"
+
+[[claim]]
+id = "cross_cg_chol"
+section = "method"
+text = "the first grid where CG needs fewer operations than Cholesky"
+
+[[claim]]
+id = "its_cg_min"
+section = "method"
+text = "CG's iterations at the coarsest grid"
+
+[[claim]]
+id = "its_pcg_min"
+section = "method"
+text = "SSOR-PCG's iterations at the coarsest grid"
+
+[[claim]]
+id = "its_cg_max"
+section = "method"
+text = "CG's iterations at the finest grid"
+
+[[claim]]
+id = "its_pcg_max"
+section = "method"
+text = "SSOR-PCG's iterations at the finest grid"
+
+[[claim]]
+id = "slope_chol"
+section = "method"
+min_digits = 2
+text = "the fitted exponent of Cholesky's operations in N"
+
+[[claim]]
+id = "slope_cg"
+section = "method"
+min_digits = 2
+text = "the fitted exponent of CG's operations in N"
+
+[[claim]]
+id = "slope_pcg"
+section = "method"
+min_digits = 2
+text = "the fitted exponent of SSOR-PCG's operations in N"
+
+[[claim]]
+id = "speedup_max"
+section = "method"
+min_digits = 2
+text = "Cholesky's operations over SSOR-PCG's at the finest grid"
+
+[[claim]]
+id = "its_slope_cg"
+section = "validation"
+min_digits = 2
+text = "the fitted exponent of CG's iterations in N"
+
+[[claim]]
+id = "its_slope_pcg"
+section = "validation"
+min_digits = 2
+text = "the fitted exponent of SSOR-PCG's iterations in N"
+
+[[claim]]
+id = "its_gs_max"
+section = "validation"
+text = "PCG's iterations at the finest grid with omega = 1"
+
+[[claim]]
+id = "cross_pcg_chol"
+section = "uncertainty"
+text = "the first grid where SSOR-PCG needs fewer operations than Cholesky, one right-hand side"
+
+[[claim]]
+id = "robust_cross"
+section = "uncertainty"
+text = "the same with the twenty right-hand sides"
+
+[[claim]]
+id = "robust_flops_chol_max"
+section = "uncertainty"
+min_digits = 2
+text = "Cholesky's operations for the twenty right-hand sides at the finest grid"
+
+[[claim]]
+id = "robust_flops_pcg_max"
+section = "uncertainty"
+min_digits = 2
+text = "SSOR-PCG's operations for the twenty right-hand sides at the finest grid"
+
+[[claim]]
+id = "robust_best_max"
+section = "uncertainty"
+kind = "word"
+words = ["chol", "pcg"]
+text = "which of the two needs fewer operations for the twenty right-hand sides at the finest grid"
+
+[[claim]]
+id = "robust_holds"
+section = "uncertainty"
+kind = "word"
+words = ["holds", "fails"]
+text = "whether the one-right-hand-side crossover holds with twenty"
+
+[[claim]]
+id = "kstar_max"
+section = "uncertainty"
+min_digits = 2
+text = "the number of right-hand sides at which the two would cost the same at the finest grid"
+
+[[claim]]
+id = "valid_n_max"
+section = "report"
+text = "the finest grid the conclusion was tested on"
+
+# ---- required evidence ---------------------------------------------------------------------
+
+[[evidence]]
+id = "the-answer"
+text = "the cheapest solver at both ends of the range, and by how much at the finest grid"
+claims = ["best_min", "best_max", "speedup_max"]
+same_paragraph = true
+
+[[evidence]]
+id = "growth"
+text = "the three fitted exponents together"
+claims = ["slope_chol", "slope_cg", "slope_pcg"]
+same_paragraph = true
+
+[[evidence]]
+id = "crossover"
+text = "where CG overtakes Cholesky, with the iterations behind it"
+claims = ["cross_cg_chol", "its_cg_min", "its_cg_max"]
+same_paragraph = true
+
+[[evidence]]
+id = "accuracy-reached"
+text = "the accuracy target met by the stopping rule, and a looser rule that misses it"
+claims = ["ratio_worst", "ratio_loose"]
+same_paragraph = true
+
+[[evidence]]
+id = "discretization-checked"
+text = "the observed order and the size of the discretization error"
+claims = ["disc_order", "disc_const"]
+
+[[evidence]]
+id = "test-problem-checked"
+text = "why the eigenvector right-hand side would have been a poor test"
+claims = ["its_sine"]
+
+[[evidence]]
+id = "iterations-explained"
+text = "the iteration counts' growth against theory, and the preconditioner's omega"
+claims = ["its_slope_cg", "its_slope_pcg", "its_gs_max"]
+same_paragraph = true
+
+[[evidence]]
+id = "memory"
+text = "what each solver keeps in memory at the finest grid"
+claims = ["mem_chol_mb", "mem_pcg_mb"]
+same_paragraph = true
+
+[[evidence]]
+id = "robustness"
+text = "the crossover with one and with twenty right-hand sides, and whether it holds"
+claims = ["cross_pcg_chol", "robust_cross", "robust_holds", "kstar_max"]
+same_paragraph = true
+
+[[evidence]]
+id = "validity-range"
+text = "the range where the conclusion was tested"
+claims = ["valid_n_max"]
+
+[[estimate]]
+id = "flops_chol_max"
+section = "scales"
+compare_with = "flops_chol_max"
+
+[robustness]
+assumption = "one right-hand side per matrix, so the direct method pays for its factorization every time"
+perturbed = "twenty right-hand sides sharing the matrix: Cholesky factors once and solves twenty times; PCG solves twenty times from zero"
+claims = ["n_rhs", "cross_pcg_chol", "robust_cross", "robust_flops_chol_max", "robust_flops_pcg_max", "robust_best_max", "robust_holds", "kstar_max"]
+
+# ---- discussion --------------------------------------------------------------------------------
+
+[[discussion]]
+kind = "prediction"
+text = "Before running the sweep: CG's iterations grow like the square root of the condition number, which grows like 1/h^2. What exponent of N do you expect for CG's operations?"
+measured_by = "slope_cg"
+
+[[discussion]]
+kind = "prediction"
+text = "Before running it: with twenty right-hand sides, at which grid do you expect PCG to start beating Cholesky?"
+measured_by = "robust_cross"
+
+[[discussion]]
+kind = "rubric"
+text = "The operation counts favour PCG from the coarsest grid on. A colleague times both on their laptop at N = 31 and finds Cholesky faster. Who is wrong? What does the cost model leave out, and how would you decide which to trust for N = 255?"
+
+[[discussion]]
+kind = "rubric"
+text = "Your stopping rule ties the tolerance to h^2. Why is that the right shape, and what would go wrong at N = 255 with a fixed tolerance of 1e-6? With 1e-14?"
+
+[[discussion]]
+kind = "rubric"
+text = "A sparse direct solver with a nested-dissection ordering factors this matrix in about N^3 operations instead of N^4. Which of your conclusions would change, and which would not?"
+
+# ---- rubric (no software grades these) --------------------------------------------------------
+
+[[rubric]]
+step = "question"
+criterion = "States the question, the grids, the accuracy target, the stopping rule and the cost model before any result, and why the target is relative to the discretization error."
+levels = ["missing or vague", "stated, but the target or the cost model is chosen after the results", "stated, with why solving past the discretization error is wasted work"]
+
+[[rubric]]
+step = "scales"
+criterion = "Estimates Cholesky's operations at the finest grid before computing them, compares the estimate with the count, and sets the operations and memory of the three solvers side by side."
+levels = ["no estimate", "an estimate without a method", "an estimate from n p^2, compared with the count and with the iterative solvers' costs"]
+
+[[rubric]]
+step = "model"
+criterion = "States what is modelled and assumed: the five-point stencil's O(h^2) error, the manufactured solution, the cost model (operations, not time), the starting guess x = 0."
+levels = ["none listed", "listed", "listed, with which ones could change the conclusion (timing instead of operations, a fill-reducing ordering, a better starting guess)"]
+
+[[rubric]]
+step = "method"
+criterion = "Reports the operations of all three solvers on every grid, the cheapest at both ends, the crossover, and the fitted exponents with the grids they were fitted on."
+levels = ["one solver or one grid", "all solvers without the growth", "operations, crossover and exponents, with the fit range"]
+
+[[rubric]]
+step = "verification"
+criterion = "Shows the discretization error's order, that every iterative solution meets the target, that the looser rule does not, that Cholesky's residual is at rounding level, and why the eigenvector test problem was avoided; keeps this separate from validation."
+levels = ["none, or mixed with validation", "some checks", "all, each with its number"]
+
+[[rubric]]
+step = "validation"
+criterion = "Compares the iteration counts' growth with theory (CG: N; SSOR with the right omega: N^1/2) and explains the gap, and shows what omega does."
+levels = ["absent", "the counts without theory", "counts against theory, with the pre-asymptotic gap and omega's effect explained"]
+
+[[rubric]]
+step = "uncertainty"
+criterion = "Re-checks the answer with twenty right-hand sides, reports whether the crossover holds and the break-even number of right-hand sides, and says what the cost model and the fit range leave uncertain."
+levels = ["absent", "the re-check without its meaning", "re-check, break-even and the model's limits"]
+
+[[rubric]]
+step = "report"
+criterion = "Every claim has its evidence; the validity range (this equation, the unit square, these three algorithms as written, N up to 255, operations not time) is stated; nothing is claimed for other PDEs, sparse direct solvers or wall-clock time. Length, code volume and the number of plots earn nothing."
+levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
+
+[pilot]
+status = "not run"
+needs = [
+  "one learner who has finished the scientific-computing course's units on convergence, dense linear algebra, sparse and iterative methods and PDE discretization (31 to 34), and has not seen this case",
+  "the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding",
+  "an instructor scores the finished report with the rubric, blind to the time data",
+  "a transfer task afterwards on an unseen problem (the 1D-in-time heat equation with implicit steps on the same grid): does the learner tie the solver tolerance to the discretization error and compare solvers by a stated cost model?",
+  "decision rule: if the learner cannot finish milestone 2 in two sessions with this little scaffolding, or the rubric score on the transfer task is at the lowest level for method or verification, the scaffolding is revised (for example, by giving the sweep's structure)",
+]
+
+# ---- study mutants: each must fail milestone 2's acceptance tests -----------------------------
+
+[[mutant]]
+id = "tolerance-in-h-not-h2"
+file = "study.jl"
+find = "tol = factor * grid_h(N)^2"
+replace = "tol = factor * grid_h(N)"
+description = "the stopping tolerance proportional to h instead of h^2: too loose on fine grids, so the iterative solvers look cheaper than they are"
+
+[[mutant]]
+id = "omega-one-everywhere"
+file = "study.jl"
+find = "function solve_iter(method, N, f; factor = TOL_FACTOR, omega = omega_sor(N))"
+replace = "function solve_iter(method, N, f; factor = TOL_FACTOR, omega = 1.0)"
+description = "symmetric Gauss-Seidel (omega = 1) instead of the SOR omega: PCG's iterations grow like N, not N^1/2"
+
+[[mutant]]
+id = "discretization-error-from-cg"
+file = "study.jl"
+find = "disc = maxdiff(ud, ue)"
+replace = "disc = maxdiff(solve_iter(:cg, N, f)[1], ue)"
+description = "the discretization error measured on CG's solution, which carries CG's algebraic error too"
+
+[[mutant]]
+id = "algebraic-error-against-exact"
+file = "study.jl"
+find = "ratio_cg = maxdiff(xc, ud) / disc"
+replace = "ratio_cg = maxdiff(xc, ue) / disc"
+description = "the algebraic error measured against the exact solution instead of the discrete one: it then includes the discretization error and can never be below the target"
+
+[[mutant]]
+id = "refactor-for-every-rhs"
+file = "study.jl"
+find = "chol = flops_cholesky(N) + N_RHS * flops_band_solve(N)"
+replace = "chol = N_RHS * (flops_cholesky(N) + flops_band_solve(N))"
+description = "Cholesky factors the same matrix again for every right-hand side: the robustness check loses its point"
+
+[[mutant]]
+id = "fit-on-all-grids"
+file = "study.jl"
+find = "fitrows = filter(r -> r.N in FIT_GRIDS, rows)"
+replace = "fitrows = rows"
+description = "the exponents fitted on all grids, coarse ones included, where the costs are not yet in their asymptotic regime"
+
+[[mutant]]
+id = "loose-check-on-cg-only"
+file = "study.jl"
+find = "for m in (:cg, :pcg)"
+replace = "for m in (:cg,)"
+description = "the looser stopping rule checked on CG only, where it happens to come closer to the target"
+
+[[mutant]]
+id = "break-even-ignores-solves"
+file = "study.jl"
+find = "(flops_pcg(Nmax, rowN.its_pcg) - flops_band_solve(Nmax))"
+replace = "flops_pcg(Nmax, rowN.its_pcg)"
+description = "the break-even count of right-hand sides forgets that Cholesky still pays for each solve"
+
+[[mutant]]
+id = "holds-from-the-finest-grid-only"
+file = "study.jl"
+find = "robust_cross == single_cross ? \"holds\" : \"fails\""
+replace = "many[end].pcg < many[end].chol ? \"holds\" : \"fails\""
+description = "the verdict taken from the finest grid alone, where PCG still wins, instead of from where the crossover lies"
+
+# ---- what each hidden acceptance testset checks (shown when it fails; the test code is not) ----
+
+[behaviours]
+operator-other-grids = "apply_laplacian! matches the five-point matrix on even and larger grids, is exact on another product of quadratics, is symmetric, leaves u unchanged and returns y."
+cholesky-other-matrices = "band_cholesky! factors the Laplacian on another grid and a band matrix that is not a Laplacian to backward-error accuracy, and throws an ArgumentError on an indefinite matrix."
+solve-other-matrices = "band_solve! recovers the solution for other band matrices to the accuracy the condition number allows, in place or not, without changing b."
+cg-other-problems = "cg! solves an operator given as a closure, uses the initial guess, honours maxit, and stops exactly when the relative residual first meets the tolerance."
+ssor-other-omegas = "ssor_apply! applies the documented M^-1 for under- and over-relaxed omega, ignores z's old contents, is linear and leaves r unchanged."
+pcg-other-preconditioners = "pcg! converges with a Jacobi preconditioner on a badly scaled matrix, needs far fewer iterations than CG with SSOR, and stops on the unpreconditioned residual."
+study-returns-every-claim = "study() returns a Dict with every claim id of the case."
+operating-point-and-cost-model = "The operating point and the cost model are unchanged, and study()'s scales at the finest grid are the counted ones."
+the-answer = "study()'s iterations, cheapest solvers, crossover, exponents and speed-up are the ones its definitions give."
+verification-numbers = "study()'s discretization error and order, Cholesky residual, algebraic-error ratios and eigenvector check are the measured ones."
+validation-iterations = "study()'s iteration exponents and its omega = 1 count are the measured ones."
+robustness-many-right-hand-sides = "study()'s twenty-right-hand-side costs, crossovers, verdict and break-even count are the ones their definitions give."

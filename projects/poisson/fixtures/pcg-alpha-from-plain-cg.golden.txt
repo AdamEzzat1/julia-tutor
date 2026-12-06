@@ -1,0 +1,30 @@
+== tutor explain: poisson, stage 1 ==
+
+Start here: hole `pcg` at src/PoissonKit.jl:330
+  why: 1 of the 1 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: preconditioning.
+
+Tests: 5/6 testsets pass
+  FAIL pcg  [3 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]
+       test/runtests.jl:198 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 32219.129 < 1.03e-6
+       test/runtests.jl:204 FAIL 2 * pcg!(zeros(31 ^ 2), B!, M31!, f31; tol = 0.1 * h31 ^ 2) < cg!(zeros(31 ^ 2), B!, f31; tol = 0.1 * h31 ^ 2)  evaluated: 1922 < 53
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. pcg                1.0   implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330
+  2. cg                 0.71  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:243
+  3. ssor_apply         0.71  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291
+  4. apply_laplacian    0.58  implemented  failing-deps=1 passing-deps=2  src/PoissonKit.jl:116
+  5. band_solve         0.58  implemented  failing-deps=1 passing-deps=2  src/PoissonKit.jl:203
+  6. band_cholesky      0.5   implemented  failing-deps=1 passing-deps=3  src/PoissonKit.jl:170
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations apply_laplacian!(N = 31): 0  (reference 0)
+  allocations band_cholesky!(N = 31): 0  (reference 0)
+  allocations band_solve!(N = 31): 0  (reference 0)
+  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)
+  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)
+  allocations ssor_apply!(N = 31): 0  (reference 0)
+  JET: not used by this project's measurements

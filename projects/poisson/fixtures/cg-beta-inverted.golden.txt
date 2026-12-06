@@ -1,0 +1,33 @@
+== tutor explain: poisson, stage 1 ==
+
+Start here: hole `cg` at src/PoissonKit.jl:243
+  why: 2 of the 2 failing testsets depend on it (Ochiai 1.0).
+  Read its docstring: it is the specification. Knowledge component: krylov-methods.
+
+Tests: 4/6 testsets pass
+  FAIL cg  [3 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg]
+       test/runtests.jl:121 FAIL it <= 4 && relerr(x, b ./ d) < 4 * 1.0e-12 * 10
+       test/runtests.jl:131 FAIL relerr(x, ud) < 103 * 1.0e-8  evaluated: 0.20740916 < 1.03e-6
+  FAIL pcg  [2 failed, 0 errored; depends on: apply_laplacian, band_cholesky, band_solve, cg, pcg, ssor_apply]
+       test/runtests.jl:189 FAIL pcg!(x1, A!, I!, f; tol = 1.0e-8) == cg!(x2, A!, f; tol = 1.0e-8)  evaluated: 39 == 225
+       test/runtests.jl:190 FAIL relerr(x1, x2) < 1.0e-12  evaluated: 0.17257432 < 1.0e-12
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. cg                 1.0   implemented  failing-deps=2 passing-deps=0  src/PoissonKit.jl:243
+  2. apply_laplacian    0.82  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:116
+  3. band_solve         0.82  implemented  failing-deps=2 passing-deps=1  src/PoissonKit.jl:203
+  4. band_cholesky      0.71  implemented  failing-deps=2 passing-deps=2  src/PoissonKit.jl:170
+  5. pcg                0.71  implemented  failing-deps=1 passing-deps=0  src/PoissonKit.jl:330
+  6. ssor_apply         0.5   implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations apply_laplacian!(N = 31): 0  (reference 0)
+  allocations band_cholesky!(N = 31): 0  (reference 0)
+  allocations band_solve!(N = 31): 0  (reference 0)
+  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)
+  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)
+  allocations ssor_apply!(N = 31): 0  (reference 0)
+  JET: not used by this project's measurements

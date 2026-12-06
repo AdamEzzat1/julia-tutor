@@ -68,6 +68,16 @@ export const BUILT_CASES: { id: string; course: string; title: string; summary: 
       "squares and thresholded sparse regression, then measure up to what noise the exact equations come back, " +
       "why smoothing the derivative does not move that cliff, and how many reported terms are false beyond it.",
   },
+  {
+    id: "poisson",
+    course: "scicomp",
+    title: "Direct or iterative? Solving the 2D Poisson equation to the accuracy that matters",
+    summary:
+      "The scientific-computing capstone, with the least scaffolding. Write a matrix-free five-point operator, " +
+      "banded Cholesky, conjugate gradients and an SSOR preconditioner, then count which solver reaches the " +
+      "discretization error's accuracy most cheaply up to 65 025 unknowns, and whether that holds for twenty " +
+      "right-hand sides sharing one matrix (it does not below N = 127).",
+  },
 ];
 
 export const caseHref = (id: string) => `case-${id}.html`;

@@ -361,6 +361,17 @@ QR, STLSQ, the support counts), stdlib plus StableRNGs. It extends unit
 library's variables, not in the derivative, sets the recovery cliff. Not
 piloted. The rest (#7 and the capstones) are not started.
 
+**Status (2026-12-05).** The scicomp capstone, 2D Poisson direct against
+iterative (`projects/poisson`, base env), is built: 6 holes in one stage
+(the matrix-free five-point operator, banded Cholesky and its solves, CG,
+the SSOR preconditioner, PCG), stdlib only, and a two-milestone case whose
+template study.jl gives only the operating point and the cost model.
+Work is counted in operations by a fixed cost model, not timed, so the
+study is deterministic; iteration counts are tested exactly (the closest
+stopping decision is 2.9e-3 from its threshold). Its robustness check
+(twenty right-hand sides) fails: Cholesky wins up to N = 63. Not piloted;
+container verify not run. #7 and the Burgers capstone are not started.
+
 **Cut, with reasons:**
 
 * *symdiff stage 3 (AC matching or an e-graph).* Symbolic, not scientific

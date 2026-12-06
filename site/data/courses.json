@@ -223,9 +223,9 @@
         "scicomp"
       ],
       "estimate": {
-        "basis": "30–60 min per ready unit (13), 10–25 min per practice problem (46), 2–4 h per guided project (0), 4–8 h per hole project (4); guessed rates, not measured",
-        "high_hours": 65,
-        "low_hours": 30
+        "basis": "30–60 min per ready unit (13), 10–25 min per practice problem (46), 2–4 h per guided project (0), 4–8 h per hole project (5); guessed rates, not measured",
+        "high_hours": 73,
+        "low_hours": 34
       },
       "guided": [],
       "id": "scicomp",
@@ -256,11 +256,10 @@
             "36-daes",
             "project:odeint",
             "project:heat",
-            "project:robertson"
+            "project:robertson",
+            "project:poisson"
           ],
-          "planned": [
-            "Poisson capstone"
-          ],
+          "planned": [],
           "text": "Choose a linear solver, ODE method or preconditioner and justify the choice with measurements."
         },
         {
@@ -278,7 +277,8 @@
             "project:odeint",
             "project:heat",
             "project:robertson",
-            "project:ident"
+            "project:ident",
+            "project:poisson"
           ],
           "planned": [],
           "text": "Separate verification (is the code right?) from validation (is the model right?), and do both."
@@ -290,15 +290,17 @@
             "project:odeint",
             "project:heat",
             "project:robertson",
-            "project:ident"
+            "project:ident",
+            "project:poisson"
           ],
           "planned": [],
           "text": "Quantify uncertainty and sensitivity in a quantity of interest, and say whether the conclusion survives it."
         },
         {
-          "assessed_by": [],
+          "assessed_by": [
+            "project:poisson"
+          ],
           "planned": [
-            "Poisson capstone",
             "finite-volume program"
           ],
           "text": "Carry a problem through all eight steps of the method with little scaffolding, in a report whose numbers are checked."
@@ -310,7 +312,8 @@
         "odeint",
         "heat",
         "robertson",
-        "ident"
+        "ident",
+        "poisson"
       ],
       "requires": [
         "core",

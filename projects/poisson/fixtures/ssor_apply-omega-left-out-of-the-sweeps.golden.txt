@@ -1,0 +1,29 @@
+== tutor explain: poisson, stage 1 ==
+
+Start here: hole `ssor_apply` at src/PoissonKit.jl:291
+  why: 1 of the 1 failing testsets depend on it (Ochiai 0.71); 1 of its dependent testsets pass.
+  Read its docstring: it is the specification. Knowledge component: preconditioning.
+
+Tests: 5/6 testsets pass
+  FAIL ssor_apply  [1 failed, 0 errored; depends on: ssor_apply]
+       test/runtests.jl:164 FAIL maxabs(matvec(M, z) .- r) < 1.0e-13 * maxabs(r)  evaluated: 0.51305305 < 8.8756703e-14
+
+Holes at stage 1 (ranked by Ochiai over the measured test-to-hole map):
+  1. ssor_apply         0.71  implemented  failing-deps=1 passing-deps=1  src/PoissonKit.jl:291
+  2. apply_laplacian    0.0   implemented  failing-deps=0 passing-deps=3  src/PoissonKit.jl:116
+  3. band_cholesky      0.0   implemented  failing-deps=0 passing-deps=4  src/PoissonKit.jl:170
+  4. band_solve         0.0   implemented  failing-deps=0 passing-deps=3  src/PoissonKit.jl:203
+  5. cg                 0.0   implemented  failing-deps=0 passing-deps=2  src/PoissonKit.jl:243
+  6. pcg                0.0   implemented  failing-deps=0 passing-deps=1  src/PoissonKit.jl:330
+
+Static findings (0):
+  none
+
+Measurements (fresh process, 1 thread, after warm-up):
+  allocations apply_laplacian!(N = 31): 0  (reference 0)
+  allocations band_cholesky!(N = 31): 0  (reference 0)
+  allocations band_solve!(N = 31): 0  (reference 0)
+  allocations cg!(N = 31, tol 1e-6): 3  (reference 3)
+  allocations pcg!(N = 31, SSOR, tol 1e-6): 4  (reference 4)
+  allocations ssor_apply!(N = 31): 0  (reference 0)
+  JET: not used by this project's measurements
