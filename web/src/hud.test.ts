@@ -63,4 +63,15 @@ describe("HUD backgrounds", () => {
     for (const [, page] of hud3.matchAll(/"(case-[a-z]+\.html)"/g)) expect(cases).toContain(page);
     expect(hud3).not.toMatch(/reference\/src/);
   });
+
+  it("draft 3's prediction is answered by measurement, and its share link round-trips", () => {
+    // ten orbits of a = 1, GM = 1 (period 2π); the answer is the largest measured error, never a constant
+    expect(hud3).toContain("const TEN_ORBITS = 10 * 2 * Math.PI");
+    expect(hud3).toContain("const worst = METHODS.reduce((a, b) => (worse(b, a) ? b : a))");
+    expect(hud3).toContain("KX.sims[b.id].failT < KX.sims[a.id].failT"); // ties among failed methods: the first to fail
+    expect(hud3).not.toMatch(/worst:\s*"/);
+    // the link it writes uses the parameters it reads
+    expect(hud3).toMatch(/\?hud=v3&h=\$\{H_STEPS\[settings\.hi\]\}&e=/);
+    for (const p of ['linkParams.has("h")', 'linkParams.has("e")', 'linkParams.has("speed")']) expect(hud3).toContain(p);
+  });
 });

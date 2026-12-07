@@ -53,6 +53,15 @@
   if (!(settings.e >= 0 && settings.e <= 0.9)) settings.e = 0.5;
   if (!SPEEDS.includes(settings.speed)) settings.speed = 1;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* session only */ } };
+  // A link can set the experiment, e.g. ?hud=v3&h=0.05&e=0.9 (a teacher's "watch Euler spiral out").
+  // These win over the stored settings for this visit; they are saved only once the reader changes something.
+  const linkParams = new URLSearchParams(location.search);
+  if (linkParams.has("h")) { const i = H_STEPS.indexOf(parseFloat(linkParams.get("h"))); if (i >= 0) settings.hi = i; }
+  if (linkParams.has("e")) { const e = Math.round(parseFloat(linkParams.get("e")) * 10) / 10; if (e >= 0 && e <= 0.9) settings.e = e; }
+  if (linkParams.has("speed")) { const v = parseFloat(linkParams.get("speed")); if (SPEEDS.includes(v)) settings.speed = v; }
+  // Predict first: one question before the first run, answered after ten orbits. The guess stays in this browser.
+  const TEN_ORBITS = 10 * 2 * Math.PI; // period 2π·sqrt(a³/GM) with a = 1, GM = 1 (Kepler's third law)
+  if (!["verlet", "rk4", "euler", "skip"].includes(settings.guess)) settings.guess = null;
 
   // ---- canvas ----------------------------------------------------------------
   const canvas = document.createElement("canvas");
@@ -136,6 +145,7 @@
         s.drift = Math.abs(E - KX.E0) / Math.abs(KX.E0);
         if (!Number.isFinite(E) || r < 1e-3) s.status = "diverged";
         else if (E >= 0) s.status = "escaped (E ≥ 0)";
+        if (s.status) s.failT = KX.t;
       }
     }
     for (const m of METHODS) {
@@ -407,7 +417,13 @@
     return { CW: 2 * R + 24, CH: ly + lr + 56, X, Y, R, px: 12, pw: 2 * R, pt, lx: X, ly, lr, strip: null };
   })();
   const MINI = { CW: 2 * NAT.R + 24, CH: 2 * NAT.R + 24, X: NAT.X, Y: NAT.Y, R: NAT.R };
-  const GEOM = { full: NAT, col: COL, mini: MINI };
+  // The hero on a narrow window: scope, panel (up to 5 rows) and strip chart in one column, no Lorenz scope.
+  const STACK = (() => {
+    // a smaller scope than NAT's, so on a ~280 px phone slot the figures scale to ~0.95 (about 10.5 px)
+    const R = 135, X = R + 12, Y = R + 12, pt = 2 * R + 84, sy = pt + 36 + 5 * 21 + 30;
+    return { CW: 2 * R + 24, CH: sy + 50 + 56, X, Y, R, px: 12, pw: 2 * R, pt, strip: { x0: 12, x1: 2 * R + 12, y0: sy, y1: sy + 50 } };
+  })();
+  const GEOM = { full: NAT, col: COL, mini: MINI, stack: STACK };
   let place = null;
   function candidates() {
     if (W < 760) { const s = 0.36; return [{ mode: "mini", s, x: W - 16 - MINI.CW * s, y: H - 20 - MINI.CH * s }]; }
@@ -517,7 +533,7 @@
     mainScope(g, mode === "mini");
     if (mode === "mini") return;
     panel(g);
-    if (sysId !== "lorenz") lorenzScope(g);
+    if (sysId !== "lorenz" && g.lr) lorenzScope(g);
     strip(g);
   }
 
@@ -532,7 +548,7 @@
     if (mode === "mini") return out;
     const c = sys.caption();
     out.push({ key: "main", x: g.X - g.R, y: g.Y + g.R + 16, w: 2 * g.R + 40, ...c });
-    if (sysId !== "lorenz") out.push({ key: "small", x: g.lx - g.lr, y: g.ly + g.lr + 12, w: 2 * g.lr + 90,
+    if (sysId !== "lorenz" && g.lr) out.push({ key: "small", x: g.lx - g.lr, y: g.ly + g.lr + 12, w: 2 * g.lr + 90,
       title: "LORENZ · RK4, dt = 0.01", text: "you write lorenz! in", link: "unit 24", href: unitHref("24-differential-equations") });
     if (g.strip && sys.recorded) out.push({ key: "rec", x: g.strip.x1, y: g.strip.y1 + 6, right: true,
       text: "", link: RECORDED, href: RECORDED_HREF });
@@ -566,7 +582,13 @@
   // the window is wide). There the experiment runs at full strength beside the
   // headline, with its controls, and the background stays empty.
   let hero = null;
-  function slotEl() { const el = document.querySelector(".jt-hud-slot"); return el && el.clientWidth >= 480 ? el : null; }
+  function slotEl() { const el = document.querySelector(".jt-hud-slot"); return el && el.clientWidth >= 240 ? el : null; }
+  // Wide slot: the side-by-side cluster, at most 460 px tall. Narrow (phones, tablets in portrait): the
+  // stacked column, as wide as the slot (on a 375 px phone the slot is ~280 px: scale ~0.95).
+  function heroLayout(w) {
+    if (w >= NAT.CW * 0.85) { const s = Math.min(1, w / NAT.CW, 460 / NAT.CH); return { mode: "full", s, h: Math.round(NAT.CH * s) }; }
+    const s = Math.min(1, w / STACK.CW); return { mode: "stack", s, h: Math.round(STACK.CH * s) };
+  }
   function buildHero(slot) {
     slot.textContent = "";
     const stage = document.createElement("div"); stage.className = "jt-hud-stage";
@@ -579,6 +601,7 @@
     ctl.innerHTML = `
       <p class="note">One orbit, three integrators, the same step h. Each line is that method's orbit; the panel shows its energy error.
         RK4 evaluates the force 4 times per step, Verlet and Euler once.</p>
+      <div class="predict" data-out="predict" aria-live="polite"></div>
       <div class="row"><span class="lbl">Methods</span>
         ${METHODS.map((md) => `<button type="button" class="m-${md.id}" data-m="${md.id}" aria-pressed="false">${swatch(md)}${md.label}</button>`).join("")}
         <button type="button" data-act="pause" aria-pressed="false">Pause</button></div>
@@ -588,6 +611,7 @@
       <div class="row">
         <label>Speed <select data-in="speed">${SPEEDS.map((v) => `<option value="${v}">${v}×</option>`).join("")}</select></label>
         <button type="button" data-act="restart">Restart</button>
+        <a data-out="link" href="?hud=v3">Link to this setup</a>
         <a href="case-odeint.html">Measure it properly: the odeint case project</a></div>
       <p class="jt-hud-sr" data-out="summary"></p>`;
     slot.append(stage, ctl);
@@ -600,9 +624,72 @@
     q('[data-in="h"]').addEventListener("input", (ev) => { settings.hi = +ev.target.value; save(); keplerReset(); syncControls(); redraw(); });
     q('[data-in="e"]').addEventListener("input", (ev) => { settings.e = +ev.target.value; save(); keplerReset(); syncControls(); redraw(); });
     q('[data-in="speed"]').addEventListener("change", (ev) => { settings.speed = +ev.target.value; save(); });
-    hero = { slot, stage, sc, caps, ctl };
+    q('[data-out="predict"]').addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.guess) answer(b.dataset.guess);
+      else if (b.dataset.act === "ask") { settings.guess = null; save(); ask(); }
+    });
+    hero = { slot, stage, sc, caps, ctl, predictKey: "" };
     syncControls();
+    if (!settings.guess) ask(); else renderPredict();
   }
+
+  // ---- predict first ---------------------------------------------------------------
+  // Before the first run: "whose energy error will be largest after ten orbits?" The run waits at t = 0 for
+  // the answer (or "just run it"); at ten orbits the measured errors are shown next to the guess. Choosing
+  // restarts the run, so every guess is made before seeing that run.
+  let heroMode = "full";
+  function ask() { keplerReset(); paused = true; syncControls(); renderPredict(); setTimeout(start, 0); }
+  function answer(g) {
+    settings.guess = g; save(); keplerReset();
+    if (g !== "skip" && reduce.matches) { // reduced motion: no animation, jump straight to ten orbits
+      while (KX.t < TEN_ORBITS) keplerFrame(4);
+      paused = true; syncControls(); renderPredict(); start(); return;
+    }
+    renderPredict(); setPaused(false);
+  }
+  function checkVerdict() {
+    if (KX.verdict || !settings.guess || settings.guess === "skip" || KX.t < TEN_ORBITS) return;
+    // A method that escaped or diverged is worse than any finite error; of those, the one that failed first.
+    const err = (md) => { const s = KX.sims[md.id]; return s.status ? Infinity : s.drift; };
+    const worse = (b, a) => err(b) > err(a) || (err(b) === Infinity && err(a) === Infinity && KX.sims[b.id].failT < KX.sims[a.id].failT);
+    const worst = METHODS.reduce((a, b) => (worse(b, a) ? b : a));
+    // methods that failed on the same step as the worst one share the place (e.g. h = 0.02, e = 0.9)
+    const ids = METHODS.filter((md) => md === worst || (!worse(md, worst) && !worse(worst, md) && err(md) === Infinity)).map((md) => md.id);
+    KX.verdict = { worst: ids.join("+"), ids, at: { h: KX.h, e: KX.e } };
+    renderPredict();
+  }
+  function renderPredict() {
+    if (!hero) return;
+    const box = hero.ctl.querySelector('[data-out="predict"]'), g = settings.guess;
+    const state = !g ? "ask" : g === "skip" ? "skip" : KX.verdict ? "done" : "wait";
+    const key = state + "|" + g + "|" + (KX.verdict ? KX.verdict.worst : "");
+    if (key !== hero.predictKey) {
+      hero.predictKey = key;
+      box.hidden = false;
+      const again = '<button type="button" data-act="ask">Ask me again</button>';
+      if (state === "ask") {
+        box.innerHTML = `<p class="q">Before you run it: at the same step h, whose energy error will be largest after ten orbits?</p>
+          <div class="row">${METHODS.map((md) => `<button type="button" data-guess="${md.id}">${md.label}</button>`).join("")}
+          <button type="button" data-guess="skip">Just run it</button></div>`;
+      } else if (state === "skip") {
+        box.innerHTML = `<div class="row">${again.replace("Ask me again", "Ask me the question")}</div>`;
+      } else if (state === "wait") {
+        box.innerHTML = `<p>Your guess: <b>${label(g)}</b>. The answer appears at ten orbits (t = ${TEN_ORBITS.toFixed(1)}); now t = <span data-out="t"></span>. Speed 4× gets there in about 10 s.</p>`;
+      } else {
+        const v = KX.verdict, ok = v.ids.includes(g), names = v.ids.map(label).join(" and ");
+        const errs = METHODS.map((md) => { const s = KX.sims[md.id]; return `${md.label} ${s.status ? `${s.status} on step ${Math.round(s.failT / v.at.h)}` : fmtE(s.drift)}`; }).join(" · ");
+        const failed = METHODS.filter((md) => KX.sims[md.id].status).length;
+        const head = failed > 1 ? `${failed} methods failed; <b>${names}</b> failed first` + (v.ids.length > 1 ? ", on the same step" : "")
+          : `the largest energy error is <b>${names}</b>'s`;
+        box.innerHTML = `<p>After ten orbits at h = ${v.at.h}, e = ${v.at.e.toFixed(1)}, ${head}.
+          You guessed ${label(g)}: <span class="${ok ? "right" : "wrong"}">${ok ? "right" : "not this time"}</span>.</p>
+          <p>Measured |ΔE/E₀|: ${errs}.</p><div class="row">${again}</div>`;
+      }
+    }
+    const t = box.querySelector('[data-out="t"]'); if (t) t.textContent = KX.t.toFixed(1);
+  }
+  const label = (id) => METHODS.find((md) => md.id === id).label;
   function syncControls() {
     for (const b of document.querySelectorAll(".jt-hud-controls [data-m]")) b.setAttribute("aria-pressed", String(!!settings.on[b.dataset.m]));
     for (const b of document.querySelectorAll('[data-act="pause"]')) {
@@ -615,6 +702,8 @@
     c.querySelector('[data-out="h"]').textContent = String(H_STEPS[settings.hi]);
     e.value = String(settings.e); c.querySelector('[data-out="e"]').textContent = settings.e.toFixed(1);
     c.querySelector('[data-in="speed"]').value = String(settings.speed);
+    c.querySelector('[data-out="link"]').setAttribute("href", `?hud=v3&h=${H_STEPS[settings.hi]}&e=${settings.e.toFixed(1)}` +
+      (settings.speed !== 1 ? `&speed=${settings.speed}` : ""));
   }
   function summary() {
     if (!hero) return;
@@ -625,16 +714,19 @@
   }
   function drawHero(slot) {
     if (!hero || hero.slot !== slot || !slot.contains(hero.stage)) buildHero(slot);
-    const { stage, sc, caps } = hero, w = stage.clientWidth, h = stage.clientHeight;
+    const { stage, sc, caps } = hero, w = stage.clientWidth, lay = heroLayout(w), h = lay.h, g = GEOM[lay.mode], s = lay.s;
+    if (stage.style.height !== h + "px") stage.style.height = h + "px";
     const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
     if (sc.width !== cw || sc.height !== ch) { sc.width = cw; sc.height = ch; }
-    const s = Math.min(1, w / NAT.CW, h / NAT.CH), x = (w - NAT.CW * s) / 2, y = (h - NAT.CH * s) / 2;
+    const x = (w - g.CW * s) / 2, y = (h - g.CH * s) / 2;
     ctx = sc.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); cluster("full"); ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); cluster(lay.mode); ctx.restore();
     ctx = bg;
-    renderCaps(caps, capsFor("full"), x, y, s);
-    if (frames % 30 === 0 || paused) summary();
+    renderCaps(caps, capsFor(lay.mode), x, y, s);
+    heroMode = lay.mode;
+    checkVerdict();
+    if (frames % 30 === 0 || paused) { summary(); renderPredict(); }
   }
 
   // ---- pause button in the navbar, next to the HUD switch --------------------------
@@ -678,7 +770,8 @@
     } else raf = requestAnimationFrame(loop);
   }
 
-  window.__jtHudDebug = () => ({ place, frames, sys: sysId, paused, settings, rects: rects.length, W, H }); // for tests
+  window.__jtHudDebug = () => ({ place, frames, sys: sysId, paused, settings, rects: rects.length, W, H,
+    hero: hero ? { mode: heroMode, t: KX.t, verdict: KX.verdict || null } : null }); // for tests
   document.body.classList.add("jt-hud-v3"); // shows the hero slot (web/src/styles.css)
   reset(); readPalette(); resize(); start(); addNavPause();
   window.addEventListener("resize", () => { resize(); if (still()) start(); });

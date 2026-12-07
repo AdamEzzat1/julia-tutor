@@ -54,8 +54,9 @@ export function HeroView() {
           ))}
         </ul>
         </div>
-        {/* Filled by the "Instruments" HUD (site/assets/hud-v3.js); hidden otherwise. */}
-        <div className="jt-hud-slot" aria-hidden="true" />
+        {/* Filled by the "Instruments" HUD (site/assets/hud-v3.js); hidden otherwise. Not aria-hidden:
+            it holds the experiment's controls (its canvas is aria-hidden itself). */}
+        <div className="jt-hud-slot" />
       </section>
 
       <section aria-label="Courses" className="jt-paths">
