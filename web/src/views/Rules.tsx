@@ -18,7 +18,7 @@ export function RulesView() {
             </button>
           ))}
         </div>
-        <span className="jt-small jt-muted">WARN sets the exit code · ADVICE never does (invariant 2)</span>
+        <span className="jt-small jt-muted">WARN makes the check fail · ADVICE never does</span>
       </div>
       <div className="jt-rules">
         {rules.map((r) => <RuleCard key={r.id} rule={r} />)}
@@ -59,7 +59,7 @@ function RuleCard({ rule }: { rule: Rule }) {
         )}
       </div>
       <dl className="jt-dl">
-        <dt>FP risk</dt><dd>{inline(rule.fp_risk)}</dd>
+        <dt>False-positive risk</dt><dd>{inline(rule.fp_risk)}</dd>
         <dt>Confirmed by</dt><dd>{inline(rule.measured_by)}</dd>
       </dl>
     </article>

@@ -86,7 +86,7 @@ report = true
 # digit; integers written without a decimal point must be exact.
 
 [report]
-tolerance = "deterministic study (no random numbers, no clock): half a unit in the last written digit, nothing more"
+tolerance = "the study is deterministic: no random numbers and no clock"
 
 [[claim]]
 id = "n_min"
@@ -449,7 +449,7 @@ levels = ["absent", "the re-check without its meaning", "re-check, break-even an
 
 [[rubric]]
 step = "report"
-criterion = "Every claim has its evidence; the validity range (this equation, the unit square, these three algorithms as written, N up to 255, operations not time) is stated; nothing is claimed for other PDEs, sparse direct solvers or wall-clock time. Length, code volume and the number of plots earn nothing."
+criterion = "Every claim has its evidence; the validity range (this equation, the unit square, these three algorithms as written, N up to 255, operations not time) is stated; nothing is claimed for other PDEs, sparse direct solvers or wall-clock time."
 levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
 
 [pilot]

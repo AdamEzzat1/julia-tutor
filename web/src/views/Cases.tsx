@@ -9,15 +9,15 @@ export const BUILT_CASES: { id: string; course: string; title: string; summary: 
   {
     id: "odeint",
     course: "scicomp",
-    title: "Long orbits: Dormand–Prince 5(4) or a symplectic method?",
+    title: "Long orbits: write Dormand-Prince 5(4), then choose between Runge-Kutta and a symplectic method",
     summary:
-      "Write Dormand–Prince 5(4) from its tableau and verify it, then measure which integrator keeps a Kepler " +
-      "orbit's energy error under budget over 1000 orbits for less work (milestone M4).",
+      "Write Dormand-Prince 5(4) from its tableau and verify it, then measure which integrator keeps a Kepler " +
+      "orbit's energy error under budget over 1000 orbits for less work.",
   },
   {
     id: "dualad",
     course: "core",
-    title: "Exact derivatives: dual numbers or central differences?",
+    title: "Exact derivatives: write dual numbers, then decide whether central differences are good enough",
     summary:
       "Write forward-mode automatic differentiation with dual numbers and multiple dispatch, then measure " +
       "whether central differences reach twelve digits at any step, and why the usual step rule fails far " +
@@ -39,7 +39,7 @@ export const BUILT_CASES: { id: string; course: string; title: string; summary: 
     summary:
       "Write Robertson's kinetics, a pivoted solve, an explicit and a Rosenbrock step and one adaptive controller, " +
       "then measure which integrator meets a four-digit budget for the least work, why the explicit step is " +
-      "pinned by stability, and whether the choice survives slower reactions (it does not).",
+      "pinned by stability, and whether the choice survives slower reactions.",
   },
   {
     id: "ude",
@@ -48,7 +48,7 @@ export const BUILT_CASES: { id: string; course: string; title: string; summary: 
     summary:
       "Write a small network with its reverse mode, a universal differential equation, RK4, a discrete adjoint, " +
       "Adam and BFGS, then measure over sixteen fixed starts whether keeping the known physics predicts beyond " +
-      "the data better than a neural ODE, and where that fails (a shorter window, four times the noise).",
+      "the data better than a neural ODE, and whether that survives noisier data.",
   },
   {
     id: "ident",
@@ -76,7 +76,7 @@ export const BUILT_CASES: { id: string; course: string; title: string; summary: 
       "The scientific-computing capstone, with the least scaffolding. Write a matrix-free five-point operator, " +
       "banded Cholesky, conjugate gradients and an SSOR preconditioner, then count which solver reaches the " +
       "discretization error's accuracy most cheaply up to 65 025 unknowns, and whether that holds for twenty " +
-      "right-hand sides sharing one matrix (it does not below N = 127).",
+      "right-hand sides sharing one matrix.",
   },
 ];
 
@@ -95,6 +95,29 @@ export function CasesView() {
   return (
     <div className="jt-grid" style={{ gap: "1.1rem" }}>
       <section className="jt-panel jt-pad">
+        <div className="jt-eyebrow">What a case is</div>
+        <p style={{ maxWidth: "48rem" }}>
+          A case starts from a scientific question and a quantity of interest with a required accuracy. Each case
+          takes you through the same eight steps, with less scaffolding in later cases:
+        </p>
+        <ol style={{ maxWidth: "48rem" }}>
+          <li>State the question.</li>
+          <li>Estimate the answer from scales, before any code runs.</li>
+          <li>Write down the model and its assumptions.</li>
+          <li>Choose a method and justify it.</li>
+          <li>Verify the code.</li>
+          <li>Validate the model.</li>
+          <li>Quantify uncertainty and sensitivity.</li>
+          <li>Report only what the evidence supports.</li>
+        </ol>
+        <p style={{ maxWidth: "48rem", marginBottom: 0 }}>
+          Software checks part of it: hidden acceptance tests, mutants, and a claim checker that every number in
+          your report equals what your own code computes. <strong>No software grades the reasoning.</strong> That
+          part is assessed with a published rubric, by yourself, a peer or an instructor.
+        </p>
+      </section>
+
+      <section className="jt-panel jt-pad">
         <div className="jt-eyebrow">Ready</div>
         {BUILT_CASES.map((k) => {
           const c = course.courses.find((x) => x.id === k.course);
@@ -106,30 +129,11 @@ export function CasesView() {
             </div>
           );
         })}
-        <p style={{ maxWidth: "48rem", marginBottom: 0 }}>
-          Their software checks are built and verified. Their pilots with learners have not been run yet, so nothing
-          here is evidence that they teach well. Everything further down is planned (cases, capstones and the full
-          programs that end each course): it is listed because a course outcome is waiting for it, not because it
-          exists.
+        <p className="jt-muted" style={{ maxWidth: "48rem", marginBottom: 0 }}>
+          None of these cases has been tried with learners yet. The sections below list planned cases and programs
+          that course outcomes are waiting for.
         </p>
       </section>
-
-      <section className="jt-panel jt-pad">
-        <div className="jt-eyebrow">What a case is</div>
-        <p style={{ maxWidth: "48rem" }}>
-          A case starts from a scientific question and a quantity of interest with a required accuracy. You work
-          through the same eight steps each time, with less scaffolding in later cases: state the question; estimate
-          the answer from scales before any code runs; write down the model and its assumptions; choose a method and
-          justify it; verify the code; validate the model; quantify uncertainty; report only what the evidence
-          supports.
-        </p>
-        <p style={{ maxWidth: "48rem", marginBottom: 0 }}>
-          Software checks part of it: hidden acceptance tests, mutants, and a claim checker that every number in
-          your report equals what your own code computes. <strong>No software grades the reasoning.</strong> That
-          part is assessed with a published rubric, by yourself, a peer or an instructor.
-        </p>
-      </section>
-
       {byCourse.map(({ c, planned }) => (
         <section key={c.id} className="jt-panel jt-pad">
           <div className="jt-eyebrow">

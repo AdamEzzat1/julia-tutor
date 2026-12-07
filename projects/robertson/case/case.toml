@@ -84,7 +84,7 @@ report = true
 # written digit; integers written without a decimal point must be exact.
 
 [report]
-tolerance = "deterministic study: half a unit in the last written digit, nothing more"
+tolerance = "the study is deterministic"
 
 [[claim]]
 id = "t_final"
@@ -412,7 +412,7 @@ levels = ["absent", "stated without the robustness re-check", "re-checked, the f
 
 [[rubric]]
 step = "report"
-criterion = "Every claim has its evidence; limitations and the validity range are stated; nothing is claimed for other reactions, larger systems or longer times. Length, code volume and the number of plots earn nothing."
+criterion = "Every claim has its evidence; limitations and the validity range are stated; nothing is claimed for other reactions, larger systems or longer times."
 levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
 
 [pilot]

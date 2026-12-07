@@ -20,7 +20,6 @@ export function CourseLandingView({ mount }: MountProps) {
       <section className="jt-panel jt-pad">
         <div className="jt-eyebrow">
           Course {c.order} of {course.courses.length}
-          {note && <> · <span className="jt-chip advice">{note}</span></>}
         </div>
         <p className="lede" style={{ maxWidth: "48rem", marginTop: "0.5rem" }}>{c.summary}</p>
         {note && (
@@ -44,8 +43,7 @@ export function CourseLandingView({ mount }: MountProps) {
           <div className="jt-eyebrow">Time</div>
           <h4 style={{ margin: "0.3rem 0" }}>{estimateText(c)}</h4>
           <p className="jt-small jt-muted" style={{ margin: 0 }}>
-            Not measured: nobody has taken this course yet. Computed from {c.estimate.basis}. A pilot with real
-            learners will replace it.
+            Computed from {c.estimate.basis}. A pilot with learners will replace it.
           </p>
         </section>
         <section className="jt-panel jt-pad">
@@ -60,7 +58,7 @@ export function CourseLandingView({ mount }: MountProps) {
 
       <section className="jt-panel jt-pad">
         <div className="jt-eyebrow">Outcomes</div>
-        <h3 style={{ marginTop: "0.25rem" }}>After this course you can</h3>
+        <h3 style={{ marginTop: "0.25rem" }}>What this course teaches</h3>
         <ol className="jt-outcomes">
           {c.outcomes.map((o, i) => (
             <li key={i}>
@@ -73,8 +71,8 @@ export function CourseLandingView({ mount }: MountProps) {
           ))}
         </ol>
         <p className="jt-small jt-muted">
-          Each outcome lists the units and projects whose problems and checks assess it. That a unit assesses an
-          outcome is the authors' mapping; whether learners reach the outcome has not been measured.
+          The chips show which units and projects assess each outcome (the authors' mapping; not yet measured with
+          learners).
         </p>
       </section>
 
@@ -114,7 +112,7 @@ function AssessedBy({ a }: { a: string }) {
 function Prerequisites({ c }: { c: CourseInfo }) {
   const cross = crossPrerequisites(c);
   if (c.requires.length === 0 && cross.length === 0)
-    return <p style={{ margin: "0.3rem 0 0" }}>Nothing: this is the way in. You need Docker and git (see Setup).</p>;
+    return <p style={{ margin: "0.3rem 0 0" }}>None. Setup below lists what to install.</p>;
   return (
     <ul className="jt-small" style={{ margin: "0.3rem 0 0", paddingLeft: "1.1rem" }}>
       {c.requires.map((r) => {
@@ -157,7 +155,7 @@ function Setup({ c }: { c: CourseInfo }) {
       )}
       <p style={{ margin: "0.3rem 0 0" }}>
         {c.id === "core"
-          ? <>From nothing, step by step: <a href={`${REPO}/blob/main/docs/START_CORE.md`}>Start Core Julia in 10 minutes</a> (timed on a fresh CI machine).</>
+          ? <>From nothing, step by step: <a href={`${REPO}/blob/main/docs/START_CORE.md`}>Start Core Julia</a> (under two minutes on a fresh CI machine with Docker installed; longer on a home connection).</>
           : <>First time? Follow <a href={`${REPO}/blob/main/docs/START_CORE.md`}>Start Core Julia</a>, then pull this course&apos;s image.</>}
       </p>
     </div>

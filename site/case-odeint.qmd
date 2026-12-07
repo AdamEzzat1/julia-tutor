@@ -1,7 +1,9 @@
 ---
-title: "Case: Long orbits: write Dormand-Prince 5(4), then choose between Runge-Kutta and a symplectic method"
-subtitle: "A scientific case project in the scicomp course. Generated from projects/odeint/case/case.toml by `tutor case site`; do not edit."
+title: "Long orbits: write Dormand-Prince 5(4), then choose between Runge-Kutta and a symplectic method"
+subtitle: "A case project in the Scientific computing course"
 ---
+
+<!-- Generated from projects/odeint/case/case.toml by `tutor case site`; do not edit. -->
 
 ::: {.callout-note}
 This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
@@ -15,14 +17,14 @@ A planet moves on an eccentric orbit (eccentricity 0.5) around a star. You must 
 
 * **Quantity of interest:** The cost ratio: force evaluations Stormer-Verlet needs divided by those Dormand-Prince 5(4) needs, each at its cheapest setting that meets the energy budget.
 * **Required accuracy:** A factor of 2 in the cost ratio decides the question whenever the ratio is far from 1. The search grid you use must bound the ratio, and you state that bound next to the ratio.
-* **Steps of the method this case stresses:** Method choice, Verification. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Steps of the method this case stresses:** Method choice, Verification. The report has one section for each of the eight steps.
 * **Estimate first:** Before you run anything, estimate how many Stormer-Verlet steps per orbit the budget needs. Use one short run and the method's order to get it. Write the estimate in the report with an {estimate:verlet_nper} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> verlet_nper <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
 
 ## Data
 
 Kind: exact solutions. No dataset. The ground truth is analytic: polynomial integrands and a nilpotent linear system, which Dormand-Prince 5(4) solves without truncation error; the Kepler orbit, from Kepler's equation; and the conserved energy (-1/2 on every orbit with semi-major axis 1). Units: GM = 1, semi-major axis 1, period 2*pi. Nothing is random and nothing is downloaded.
 
-Difficulties built in on purpose, each tied to a knowledge component:
+Traps built in on purpose, each tagged with the skill it tests:
 
 * Convergence fits bend at both ends: pre-asymptotic error for large steps, rounding for small ones. The fit range is part of the result. (`convergence-order-fit`)
 * Near perihelion the orbit is fast, so the adaptive solver has to shrink its steps there and lengthen them at aphelion. (`step-size-control`)
@@ -41,7 +43,7 @@ Difficulties built in on purpose, each tied to a knowledge component:
 Checked by software, deterministically, in the sandbox on your machine:
 
 * each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
-* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study: half a unit in the last written digit, nothing more);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (the study is deterministic, so there is no other tolerance);
 * the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
 
 **Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
@@ -54,7 +56,7 @@ Required evidence:
 * the conclusion re-checked under a perturbed assumption, and whether it holds: `robust_e`, `robust_choice`, `robust_holds` (in one paragraph)
 * the range where the conclusion was tested: `valid_e_min`, `valid_e_max`, `valid_norbits_max` (in one paragraph)
 
-Robustness: the orbit's eccentricity is 0.5 is re-checked under eccentricity 0.6: a faster perihelion passage, harder for both methods; the report says whether the conclusion still holds.
+Robustness check. Baseline: the orbit's eccentricity is 0.5. Changed to: eccentricity 0.6: a faster perihelion passage, harder for both methods. The report says whether the conclusion still holds.
 
 | claim | section | what it is |
 |---|---|---|
@@ -95,8 +97,8 @@ Robustness: the orbit's eccentricity is 0.5 is re-checked under eccentricity 0.6
 
 ## Discussion questions
 
-1. Before measuring: if you halve Stormer-Verlet's step, by what factor does its maximum energy error change? If you run DP5(4) at a fixed tolerance for ten times as many orbits? *(prediction (measured; it will be graded as a prediction once predictions exist))*
-2. At the settings you chose, which method ends the 1000 orbits closer to the true position of the planet? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+1. Before measuring: if you halve Stormer-Verlet's step, by what factor does its maximum energy error change? If you run DP5(4) at a fixed tolerance for ten times as many orbits? *(prediction: answer it before you measure)*
+2. At the settings you chose, which method ends the 1000 orbits closer to the true position of the planet? *(prediction: answer it before you measure)*
 3. Stormer-Verlet's energy error stays bounded. Does that make its orbit accurate? What did your validation measure, and what does it say about energy as a proxy for accuracy? *(for discussion, judged with the rubric)*
 4. At what horizon or energy budget would you expect the choice to flip, and why is any number you give for it an extrapolation beyond what you measured? *(for discussion, judged with the rubric)*
 5. What bends your convergence-fit line at each end of the range you did not use? How did you choose the range? *(for discussion, judged with the rubric)*
@@ -115,17 +117,21 @@ For self-assessment, peer review or an instructor. It rewards supported claims; 
 | Verification | Shows the code is right: an exact solution, fitted orders with fit ranges, tolerance proportionality; keeps this separate from validation. | none, or mixed with validation | some checks, ranges not stated | all three, each with its range and the theoretical value |
 | Validation | Tests the proxy against the ground truth (positions against the exact orbit) and says what it shows. | absent | numbers without interpretation | the proxy's limit is identified and its effect on the conclusion stated |
 | Uncertainty and sensitivity | States the uncertainty of the QoI (from the search grid), the drift law with its fit range, and whether the conclusion survives the perturbed assumption. | absent | stated without the robustness re-check | stated, re-checked, and the outcome stated plainly |
-| Claims and limits | Every claim has its evidence; limitations and the validity range are stated; nothing is extrapolated beyond the tested range. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+| Claims and limits | Every claim has its evidence; limitations and the validity range are stated; nothing is extrapolated beyond the tested range. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
 
 ## Pilot
 
-Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+Status: **not run**. No learner has worked through this case yet.
+
+<details><summary>What the pilot needs</summary>
 
 * one learner who knows some numerical methods (has met Runge-Kutta and convergence order) and has not seen this case
 * the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
 * an instructor scores the finished report with the rubric, blind to the time data
 * a transfer task afterwards on an unseen problem (e.g. a pendulum's energy over 1000 periods): does the learner verify before trusting, choose the method by measurement, and report uncertainty?
 * decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for verification or uncertainty, the scaffolding is revised before more cases are built
+
+</details>
 
 ## Commands
 

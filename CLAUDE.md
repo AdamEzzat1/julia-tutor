@@ -191,6 +191,8 @@ checker; dependencies are stdlib-only unless a PR justifies a package.
 * **A hole:** put `# HOLE: id` above the function's docstring in the reference,
   add it to `holes.toml` with stage, kc and ≥ 1 trivial body, then run
   `tutor scaffold`, `tutor holemap`, `tutor baseline` and commit the generated files.
+* **A case:** follow docs/CASE_AUTHORING.md (order of work, the pitfalls the
+  built cases hit, the verification sequence); pilots follow docs/PILOT.md.
 * **A lesson:** `lessons/Lnn-name.toml`; every wrong option gets a misconception
   with feedback; the hint must not contain the answer; then `tutor lessons verify`
   and set `verified_on`.

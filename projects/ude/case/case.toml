@@ -88,7 +88,7 @@ report = true
 # digit; integers written without a decimal point must be exact.
 
 [report]
-tolerance = "deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more"
+tolerance = "the study is deterministic: every random number comes from a seeded StableRNG"
 
 [[claim]]
 id = "n_seeds"
@@ -445,7 +445,7 @@ levels = ["absent", "a p-value without the re-checks", "all of them, with what t
 
 [[rubric]]
 step = "report"
-criterion = "Every claim has its evidence; the validity range (noise level, window, this network and training) is stated; nothing is claimed for other systems, longer horizons or other noise. Length, code volume and the number of plots earn nothing."
+criterion = "Every claim has its evidence; the validity range (noise level, window, this network and training) is stated; nothing is claimed for other systems, longer horizons or other noise."
 levels = ["claims without evidence", "evidence for most claims", "every claim supported, limits and range stated, no extrapolation"]
 
 [pilot]

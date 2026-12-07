@@ -26,8 +26,8 @@ const FLOPS_APPLY = 6                     # per unknown: 4u, four neighbours, ti
 const FLOPS_SSOR = 11                     # per unknown: two sweeps of five, and the scaling
 const FLOPS_CG_SETUP = 11                 # per unknown: A x, r = b - A x, r . r, norm(b)
 const FLOPS_CG_ITER = 16                  # per unknown: A p, p . q, two axpys, r . r, the new p
-const FLOPS_PCG_SETUP = 24                # per unknown: as CG, plus M^-1 r, r . z and norm(r)
-const FLOPS_PCG_ITER = 29                 # per unknown: as CG, plus M^-1 r, r . z and norm(r)
+const FLOPS_PCG_SETUP = 24                # per unknown: as CG without r . r, plus M^-1 r, r . z and norm(r)
+const FLOPS_PCG_ITER = 29                 # per unknown: as CG without r . r, plus M^-1 r, r . z and norm(r)
 
 """
     flops_cholesky(N) -> Int

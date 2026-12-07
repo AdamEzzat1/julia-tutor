@@ -127,7 +127,7 @@ export function HoleMapView() {
           )}
           <p className="jt-small jt-muted" style={{ marginTop: "0.9rem" }}>
             score = failing dependents / √(all failing × all dependents). Ties keep teaching order.
-            The spectrum is this measured map, not line coverage.
+            The score uses this measured map, not which lines the tests ran.
           </p>
         </section>
 

@@ -80,13 +80,18 @@ export function ConnectPanel({ compact = false }: { compact?: boolean }) {
       {(status.kind === "offline" || status.kind === "unauthorized") && (
         <button className="jt-btn jt-small" style={{ marginTop: "0.6rem" }} onClick={() => void checkHealth()}>Try again</button>
       )}
-      <p className="jt-small jt-muted" style={{ marginTop: "0.7rem", marginBottom: 0 }}>
-        The server listens on 127.0.0.1 only and answers only pages that hold its token, and it runs each piece of
-        code in a fresh container: no network, a read-only system, none of your files, and limits on memory, CPU
-        and processes. Without Docker, <code>./tutor serve --sandbox=none</code> runs plain processes as you, like
-        typing the code into your own REPL. Chrome may ask to allow access to devices on your local network; Safari blocks pages on https from
-        reaching http://127.0.0.1, so use another browser or the CLI (<code>./tutor run</code>, <code>./tutor practice</code>).
-      </p>
+      <ul className="jt-small jt-muted" style={{ marginTop: "0.7rem", marginBottom: 0, paddingLeft: "1.1rem" }}>
+        <li>
+          Safety: the server listens on 127.0.0.1 only, answers only pages that hold its token, and runs each piece
+          of code in a fresh container (no network, a read-only system, none of your files, limits on memory, CPU
+          and processes). Without Docker, <code>./tutor serve --sandbox=none</code> runs plain processes as you.
+        </li>
+        <li>
+          Browsers: Chrome may ask to allow access to devices on your local network. Safari blocks https pages from
+          reaching http://127.0.0.1, so use another browser or the CLI (<code>./tutor run</code>,
+          <code> ./tutor practice</code>).
+        </li>
+      </ul>
     </section>
   );
 }

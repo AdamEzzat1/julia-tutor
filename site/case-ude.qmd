@@ -1,7 +1,9 @@
 ---
-title: "Case: Missing physics: does a UDE predict beyond its data better than a neural ODE?"
-subtitle: "A scientific case project in the sciml course. Generated from projects/ude/case/case.toml by `tutor case site`; do not edit."
+title: "Missing physics: does a UDE predict beyond its data better than a neural ODE?"
+subtitle: "A case project in the Scientific ML course"
 ---
+
+<!-- Generated from projects/ude/case/case.toml by `tutor case site`; do not edit. -->
 
 ::: {.callout-note}
 This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
@@ -15,14 +17,14 @@ Predator-prey counts are observed every 0.25 time units on [0, 3], with noise of
 
 * **Quantity of interest:** The test error on (3, 6] of each model from each of the sixteen starts (root mean square over both species, relative to their mean), the number of starts the UDE wins, the median errors and the median ratio, and the sign test's p-value.
 * **Required accuracy:** The answer is a count out of sixteen, judged by a one-sided sign test at level 0.05: a model is called better only if it wins so often that a fair coin would do it less than 5% of the time (12 or more of 16, or 4 or fewer). Errors are reported to two digits; a ratio of errors between 0.5 and 2 is not called a difference.
-* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Steps of the method this case stresses:** Method choice, Verification, Validation, Uncertainty and sensitivity. The report has one section for each of the eight steps.
 * **Estimate first:** Before you train anything, estimate the noise floor: the loss the true model scores on these data. The noise has standard deviation 0.005 times each species' mean over [0, 3] (read the means off one solve of the true model), and the loss is the mean of the squared residuals. Write the estimate in the report with an {estimate:noise_floor} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> noise_floor <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
 
 ## Data
 
 Kind: simulated, with the generator and the true parameters given. The data are simulated: Lotka-Volterra with alpha = 1.3, beta = 0.9, delta = 0.8, gamma = 1.8 from (x, y) = (3, 1), integrated by RK4 with step 0.001 (two step sizes agree to far below the noise), observed every 0.25 on [0, 3]: 13 times, 26 numbers. Gaussian noise of standard deviation 0.005 times each species' mean is added, drawn from randn(StableRNG(1111), 2, 13). The true states on (3, 6] are the test data; no model sees them. The initial weights come from init_weights(StableRNG(seed)) for seeds 1 to 16. Nothing is downloaded.
 
-Difficulties built in on purpose, each tied to a knowledge component:
+Traps built in on purpose, each tagged with the skill it tests:
 
 * The network has 57 weights and the data are 26 numbers. Both models can fit the noise: a training loss below the noise floor is not a good fit, it is the model learning the noise. The loss alone cannot say which model will predict better. (`overfitting`)
 * Training a network from random initial weights gives a different model from every start, and on this problem some starts end far from the others. One run, or one lucky seed, proves nothing; the comparison has to be over a fixed set of starts with a decision rule set before looking. (`seed-variability`)
@@ -40,7 +42,7 @@ Difficulties built in on purpose, each tied to a knowledge component:
 Checked by software, deterministically, in the sandbox on your machine:
 
 * each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
-* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study (every random number from a seeded StableRNG): half a unit in the last written digit, nothing more);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (the study is deterministic: every random number comes from a seeded StableRNG, so there is no other tolerance);
 * the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
 
 **Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
@@ -58,7 +60,7 @@ Required evidence:
 * the conclusion re-checked with more noise, and whether it holds: `robust_factor`, `robust_wins`, `robust_p_ude`, `robust_choice`, `robust_holds` (in one paragraph)
 * the range where the conclusion was tested: `valid_t_max`, `valid_noise` (in one paragraph)
 
-Robustness: the noise is small: 0.5% of each species' mean is re-checked under noise four times larger (2%), the same seeds, the same training; the report says whether the conclusion still holds.
+Robustness check. Baseline: the noise is small: 0.5% of each species' mean. Changed to: noise four times larger (2%), the same seeds, the same training. The report says whether the conclusion still holds.
 
 | claim | section | what it is |
 |---|---|---|
@@ -103,10 +105,10 @@ Robustness: the noise is small: 0.5% of each species' mean is re-checked under n
 
 ## Discussion questions
 
-1. Before training: which model will reach the lower training loss, and will that model also predict (3, 6] better? *(prediction (measured; it will be graded as a prediction once predictions exist))*
-2. Trained on [0, 2] only, will the UDE's known terms keep its prediction close, or not? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+1. Before training: which model will reach the lower training loss, and will that model also predict (3, 6] better? *(prediction: answer it before you measure)*
+2. Trained on [0, 2] only, will the UDE's known terms keep its prediction close, or not? *(prediction: answer it before you measure)*
 3. Most final losses are below the noise floor. What does that say about those fits, and what would you change (data, network, training) to stop it? *(for discussion, judged with the rubric)*
-4. Before running it: if every initial weight moves by one unit in the last place (about 1e-16 of its value), will the number of UDE wins change? *(prediction (measured; it will be graded as a prediction once predictions exist))*
+4. Before running it: if every initial weight moves by one unit in the last place (about 1e-16 of its value), will the number of UDE wins change? *(prediction: answer it before you measure)*
 5. The decision rule was a sign test over sixteen fixed starts at level 0.05. Why fix the starts and the rule before training, and what would choosing the best start of each model have shown instead? *(for discussion, judged with the rubric)*
 6. With four times the noise the advantage disappears. Explain why in terms of what the network has to learn, and what you would need to see the UDE's advantage again. *(for discussion, judged with the rubric)*
 7. On [0, 2] the UDE's prediction runs away. Which of its terms is responsible, and how could a modeller know, before seeing test data, that the data do not cover the states the prediction will need? *(for discussion, judged with the rubric)*
@@ -124,17 +126,21 @@ For self-assessment, peer review or an instructor. It rewards supported claims; 
 | Verification | Shows the gradient is right (against central differences), that training reached the noise floor for both models, and that more training does not change the answer; keeps this separate from validation. | none, or mixed with validation | some checks | all three, each with its number |
 | Validation | Checks what the network learned against the true missing term where the data are, and shows a training window where the prediction fails, with the reason. | absent | numbers without interpretation | the learned term checked, the failure shown and explained by the states the data did not visit |
 | Uncertainty and sensitivity | Reports the p-value, shows that the count moves when the starts move by one unit in the last place while the verdict does not, re-checks the conclusion with four times the noise and reports that it fails, and explains what the seeds do and do not sample. | absent | a p-value without the re-checks | all of them, with what the sixteen starts represent and what they do not (other data, other networks) |
-| Claims and limits | Every claim has its evidence; the validity range (noise level, window, this network and training) is stated; nothing is claimed for other systems, longer horizons or other noise. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+| Claims and limits | Every claim has its evidence; the validity range (noise level, window, this network and training) is stated; nothing is claimed for other systems, longer horizons or other noise. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
 
 ## Pilot
 
-Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+Status: **not run**. No learner has worked through this case yet.
+
+<details><summary>What the pilot needs</summary>
 
 * one learner who has finished the scientific-ML course's units on adjoints (44) and universal ODEs (45) and has not seen this case
 * the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
 * an instructor scores the finished report with the rubric, blind to the time data
 * a transfer task afterwards on an unseen problem (a damped oscillator with an unknown friction law): does the learner fix the starts and the decision rule before training, compare losses with the noise floor, and test where the data do not reach?
 * decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or uncertainty, the scaffolding is revised
+
+</details>
 
 ## Commands
 

@@ -225,6 +225,10 @@ on the brief:
 * a transfer task on an unseen problem;
 * a decision rule for revising the scaffolding before more cases are built.
 
+The procedure (roles, consent, what is recorded, blind rubric scoring and
+the decision rules shared by every case) is in docs/PILOT.md. New cases
+follow docs/CASE_AUTHORING.md.
+
 ## Measurements
 
 See the PR description for the done / measured / unverified report.

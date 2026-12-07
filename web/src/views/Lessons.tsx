@@ -33,7 +33,7 @@ export function LessonsView() {
         </nav>
 
         <section className="jt-panel jt-pad" aria-labelledby="jt-mastery">
-          <div className="jt-eyebrow" id="jt-mastery">Your model · this browser</div>
+          <div className="jt-eyebrow" id="jt-mastery">Your progress (this browser)</div>
           <div className="jt-grid" style={{ gap: "0.7rem", marginTop: "0.7rem" }}>
             {kcs.map((kc) => {
               const p = state.kc[kc];
@@ -46,8 +46,8 @@ export function LessonsView() {
             })}
           </div>
           <p className="jt-small jt-muted" style={{ marginTop: "0.8rem" }}>
-            P(knows) by Bayesian Knowledge Tracing with prior parameters (not fitted).
-            {due.length > 0 ? ` ${due.length} check(s) due for review today (SM-2).` : " No reviews due."}
+            Each bar: the estimated chance you know the skill (Bayesian Knowledge Tracing, default parameters not fitted to learner data).
+            {due.length > 0 ? ` ${due.length} ${due.length === 1 ? "question" : "questions"} due for review today (SM-2).` : " No reviews due."}
           </p>
           {Object.keys(state.misconceptions).length > 0 && (
             <div className="jt-chips" style={{ marginBottom: "0.7rem" }}>

@@ -1,7 +1,9 @@
 ---
-title: "Case: The cheapest accurate heat solver: explicit, implicit or Crank-Nicolson?"
-subtitle: "A scientific case project in the scicomp course. Generated from projects/heat/case/case.toml by `tutor case site`; do not edit."
+title: "The cheapest accurate heat solver: explicit, implicit or Crank-Nicolson?"
+subtitle: "A case project in the Scientific computing course"
 ---
+
+<!-- Generated from projects/heat/case/case.toml by `tutor case site`; do not edit. -->
 
 ::: {.callout-note}
 This page is the brief. Nothing on it runs in the browser: the checks run on your machine, in the sandbox, with `tutor case check`.
@@ -15,14 +17,14 @@ A rod of unit length with diffusivity kappa = 1 is held at temperature 0 at both
 
 * **Quantity of interest:** The midpoint temperature u(1/2, 0.01) and its relative error; the cost in grid-point updates for each method.
 * **Required accuracy:** The budget is 1e-5 relative. The decision is a ratio of costs, so the costs matter to a factor of 2 (the grids and step counts are searched in powers of 2), and the answer is the method whose cost is lowest by more than that.
-* **Steps of the method this case stresses:** Method choice, Verification, Uncertainty and sensitivity. The report has a section for each of the eight: Question, Scales and estimate, Model and assumptions, Method choice, Verification, Validation, Uncertainty and sensitivity, Claims and limits.
+* **Steps of the method this case stresses:** Method choice, Verification, Uncertainty and sensitivity. The report has one section for each of the eight steps.
 * **Estimate first:** Before you run anything, estimate how many FTCS steps the grid of 127 interior points needs just to be stable (r = kappa dt / dx^2 <= 1/2). Write the estimate in the report with an {estimate:ns_ftcs} tag. Commit it before your first `tutor case check <dir> 3` (that check runs your study and shows its values): `tutor case estimate <dir> ns_ftcs <value> "<how you got it>"`. The check then shows the committed estimate next to what you measured; it is never graded.
 
 ## Data
 
 Kind: exact solutions. No dataset. The ground truth is analytic: for sin(pi x) the midpoint temperature is exp(-pi^2 kappa t); for the top hat it is a Fourier series whose terms fall below 1e-17 from the 20th on. A manufactured solution, u = exp(-t) sin(pi x) + x^2 cos(t), with the source and boundary values it implies, checks the solver's order in space and time. Nothing is random and nothing is downloaded.
 
-Difficulties built in on purpose, each tied to a knowledge component:
+Traps built in on purpose, each tagged with the skill it tests:
 
 * Space and time errors have opposite signs here, so a single run's total error can be far smaller than either part: on 31 points, one Crank-Nicolson step lands within 8e-7 of the exact value while the grid alone is off by 8e-5. Judging the total error of one run picks a setting that only meets the budget by accident. (`error-budget`)
 * FTCS's step is limited by stability, not accuracy: r = kappa dt / dx^2 must stay below 1/2, so refining the grid twice quadruples the steps. The limit comes from the fastest grid mode, not from the solution. (`stability`)
@@ -40,7 +42,7 @@ Difficulties built in on purpose, each tied to a knowledge component:
 Checked by software, deterministically, in the sandbox on your machine:
 
 * each milestone's hidden acceptance tests (failures name the behaviour, never the test code);
-* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote (deterministic study: half a unit in the last written digit, nothing more);
+* in the report, every number tagged `{claim:<id>}` must equal what your own `study()` computed, to half a unit in the last digit you wrote, and an integer written without a decimal point exactly (the study is deterministic, so there is no other tolerance);
 * the required evidence is present (below), and a clean re-run of `study()` reproduces every claimed value bit for bit.
 
 **Not checked by any software: the quality of your scientific argument.** No program grades the reasoning. Use the rubric below to judge it yourself, with a peer, or with an instructor.
@@ -56,7 +58,7 @@ Required evidence:
 * the conclusion re-checked under a perturbed assumption, and whether it holds: `robust_n_space`, `robust_cost_cn`, `robust_choice`, `robust_holds` (in one paragraph)
 * the range where the conclusion was tested: `valid_n_max`, `valid_target` (in one paragraph)
 
-Robustness: the initial profile is smooth, sin(pi x) is re-checked under a top hat: 1 on (1/4, 3/4), 0 outside, so the solution has steep gradients at early times; the report says whether the conclusion still holds.
+Robustness check. Baseline: the initial profile is smooth, sin(pi x). Changed to: a top hat: 1 on (1/4, 3/4), 0 outside, so the solution has steep gradients at early times. The report says whether the conclusion still holds.
 
 | claim | section | what it is |
 |---|---|---|
@@ -106,8 +108,8 @@ Robustness: the initial profile is smooth, sin(pi x) is re-checked under a top h
 
 ## Discussion questions
 
-1. Before measuring: if you halve dx, by what factor must FTCS's number of steps grow to stay stable? And Crank-Nicolson's to keep the same time error? *(prediction (measured; it will be graded as a prediction once predictions exist))*
-2. Crank-Nicolson is unconditionally stable. Predict what one step of length 0.01 does to the top hat's jumps. *(prediction (measured; it will be graded as a prediction once predictions exist))*
+1. Before measuring: if you halve dx, by what factor must FTCS's number of steps grow to stay stable? And Crank-Nicolson's to keep the same time error? *(prediction: answer it before you measure)*
+2. Crank-Nicolson is unconditionally stable. Predict what one step of length 0.01 does to the top hat's jumps. *(prediction: answer it before you measure)*
 3. Your Crank-Nicolson run is stable and second order. Why can it still be wrong for a rough profile with long steps, and what would you change? *(for discussion, judged with the rubric)*
 4. The total error of one coarse run met the budget. Why did you not take that run, and what does splitting the budget cost you? *(for discussion, judged with the rubric)*
 5. The cost here counts grid-point updates. An implicit step also solves a tridiagonal system. Would counting floating-point operations or wall time change the choice? Measure before answering. *(for discussion, judged with the rubric)*
@@ -126,17 +128,21 @@ For self-assessment, peer review or an instructor. It rewards supported claims; 
 | Verification | Shows the solver is right: observed orders on a manufactured solution with their ranges, an exact steady state, the measured stability limit against theory; keeps this separate from validation. | none, or mixed with validation | some checks, ranges not stated | all of them, each with its range and the theoretical value |
 | Validation | Checks physical plausibility (one peak, no new maxima) beyond stability, and says what the failure of Crank-Nicolson's long step means for the choice. | absent | numbers without interpretation | the non-damping is identified and its consequence for the method choice stated |
 | Uncertainty and sensitivity | States the margins under the budget and whether the conclusion survives the rough profile, and explains why the grid has to be finer there. | absent | stated without the robustness re-check | stated, re-checked, and the finer grid explained |
-| Claims and limits | Every claim has its evidence; limitations and the validity range are stated; nothing is claimed for other equations, dimensions or cost measures. Length, code volume and the number of plots earn nothing. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
+| Claims and limits | Every claim has its evidence; limitations and the validity range are stated; nothing is claimed for other equations, dimensions or cost measures. | claims without evidence | evidence for most claims | every claim supported, limits and range stated, no extrapolation |
 
 ## Pilot
 
-Status: **not run**. Nothing here is evidence that the case teaches well until it has run. It needs:
+Status: **not run**. No learner has worked through this case yet.
+
+<details><summary>What the pilot needs</summary>
 
 * one learner who has finished the scientific-computing course's units on ODEs and linear systems and has not seen this case
 * the learner works from `tutor case start` and the brief only; the observer records time per milestone, where they got stuck, every `tutor case check` output and every claim-checker finding
 * an instructor scores the finished report with the rubric, blind to the time data
 * a transfer task afterwards on an unseen problem (an advection-diffusion equation with a given budget): does the learner split the error budget, verify the orders and check plausibility before choosing?
 * decision rule: if the learner cannot finish milestone 3 in two sessions, or the rubric score on the transfer task is at the lowest level for method or verification, the scaffolding is revised
+
+</details>
 
 ## Commands
 

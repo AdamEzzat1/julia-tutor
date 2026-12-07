@@ -1,7 +1,8 @@
 // Picks which HUD background to run and adds a small switch to the navbar.
 //   v2  = "Analysis" (assets/hud-v2.js): Jarvis-style scans of what the site teaches
+//   v3  = "Instruments" (assets/hud-v3.js): a Kepler scope, its live figures, a Lorenz scope
 //   off = no animation
-// The choice is kept per browser (localStorage) and can be forced with ?hud=v2|off.
+// The choice is kept per browser (localStorage) and can be forced with ?hud=v2|v3|off.
 // Draft 1 ("Reactor", assets/hud.js) is not in the repo; to bring it back, add
 // { id: "v1", label: "Reactor", file: "hud.js" } here and publish the file.
 (() => {
@@ -9,6 +10,7 @@
   const KEY = "jt-hud";
   const MODES = [
     { id: "v2", label: "Analysis", file: "hud-v2.js" },
+    { id: "v3", label: "Instruments", file: "hud-v3.js" },
     { id: "off", label: "Off", file: null },
   ];
   const base = (document.currentScript && document.currentScript.src) || "";
@@ -20,7 +22,8 @@
   };
   const fromUrl = new URLSearchParams(location.search).get("hud");
   const find = (id) => MODES.find((m) => m.id === id);
-  let mode = find(fromUrl) || find(store.get()) || MODES[0];
+  const DEFAULT = "v3"; // Instruments, for visitors who have not picked one
+  let mode = find(fromUrl) || find(store.get()) || find(DEFAULT);
 
   if (mode.file) {
     const s = document.createElement("script");
