@@ -22,7 +22,8 @@
   };
   const fromUrl = new URLSearchParams(location.search).get("hud");
   const find = (id) => MODES.find((m) => m.id === id);
-  let mode = find(fromUrl) || find(store.get()) || MODES[0];
+  const DEFAULT = "v3"; // Instruments, for visitors who have not picked one
+  let mode = find(fromUrl) || find(store.get()) || find(DEFAULT);
 
   if (mode.file) {
     const s = document.createElement("script");

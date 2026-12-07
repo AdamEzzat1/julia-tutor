@@ -1,15 +1,19 @@
-// HUD background, draft 3 ("Instruments"): a round scope with a Kepler orbit, a
-// panel of its live figures, a small Lorenz scope and a strip chart of r(t).
+// HUD, draft 3 ("Instruments"): a round scope, a panel of live figures, a small
+// Lorenz scope and a strip chart. On the homepage it is an experiment beside the
+// headline: one Kepler orbit integrated by velocity Verlet, RK4 and forward
+// Euler at the same fixed step, each with its energy error, under real HTML
+// controls (methods, step h, eccentricity e, pause, speed, restart). On a unit or
+// case page the scope shows that page's system instead (systemFor below), and
+// every caption is a link to the page where the learner writes that code.
 //
 // House rules, same as the tutor's: every number shown is computed here, live,
 // from the stated equation, except one recorded value under the strip chart,
-// shown with the file it comes from (web/src/hud.test.ts checks it). Nothing is random: the orbit
-// is velocity Verlet (as in case-odeint), the Lorenz trace is RK4 (unit 24), and
-// the state depends only on the frame count, so a still frame is reproducible.
+// shown with the file it comes from (web/src/hud.test.ts checks it). Nothing is
+// random, and the state follows the frame count, so a still frame is reproducible.
 //
-// Legibility: the cluster is placed (and scaled) where it overlaps the least
-// content, and it is knocked back to KNOCK_KEEP of its strength behind every
-// block of text, figure and table (the same rule as draft 2).
+// Legibility: away from the homepage hero, the cluster is placed (and scaled)
+// where it overlaps the least content and is knocked back to KNOCK_KEEP of its
+// strength behind text, figures and tables (the same rule as draft 2).
 // Colours are the site's tokens (web/src/styles.css) and follow the light/dark toggle.
 (() => {
   "use strict";
@@ -25,7 +29,30 @@
     "#TOC li, #TOC h2, #quarto-sidebar li, #quarto-sidebar .sidebar-title, #quarto-margin-sidebar li, " +
     "#quarto-margin-sidebar h2, .sidebar .quarto-alternate-formats, .sidebar .toc-actions";
   const PANELS = "main div, main section, main article, main aside, main a, main details";
-  const KEPLER_PER_FRAME = 2, LORENZ_PER_FRAME = 3, TRAIL = 700, LTRAIL = 900, STRIP = 560;
+  const REPO = "https://github.com/AdamEzzat1/julia-tutor/blob/main/";
+  // Recorded, not computed: the fitted convergence order from the odeint case's report.
+  const RECORDED = "recorded: conv_order 5.18 · odeint/case/report_fixtures.toml";
+  const RECORDED_HREF = REPO + "projects/odeint/case/report_fixtures.toml";
+  const unitHref = (id) => `course.html?unit=${id}`;
+  const H_STEPS = [0.002, 0.005, 0.01, 0.02, 0.05];
+  const SPEEDS = [0.5, 1, 2, 4];
+  const SIM_PER_FRAME = 0.05; // orbit time per frame at speed 1 (one orbit, 2π, in about 4 s)
+  const METHODS = [
+    // evals: force evaluations per step, the cost the odeint case compares
+    { id: "verlet", label: "Verlet", col: "B", dash: [], evals: 1 },
+    { id: "rk4", label: "RK4", col: "I", dash: [7, 4], evals: 4 },
+    { id: "euler", label: "Euler", col: "Rd", dash: [2, 3], evals: 1 },
+  ];
+  const TRAIL = 600, STRIP = 560;
+
+  // Settings the reader chose, kept per browser.
+  const KEY = "jt-hud-v3";
+  const settings = { on: { verlet: true, rk4: true, euler: true }, hi: 2, e: 0.5, speed: 1, paused: null };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* storage blocked */ }
+  if (!(settings.hi >= 0 && settings.hi < H_STEPS.length)) settings.hi = 2;
+  if (!(settings.e >= 0 && settings.e <= 0.9)) settings.e = 0.5;
+  if (!SPEEDS.includes(settings.speed)) settings.speed = 1;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* session only */ } };
 
   // ---- canvas ----------------------------------------------------------------
   const canvas = document.createElement("canvas");
@@ -33,10 +60,11 @@
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
   const bg = canvas.getContext("2d");
-  let ctx = bg; // the drawing target: the background canvas, or the hero slot's canvas
+  let ctx = bg; // the drawing target: the background canvas, or the hero stage's canvas
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const params = new URLSearchParams(location.search);
   const frozen = params.has("hudt") ? parseFloat(params.get("hudt")) || 0 : null; // test hook: still frame at t seconds
+  let paused = settings.paused == null ? reduce.matches : settings.paused;
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, pal = {};
 
   function hexToRgb(s, fb) {
@@ -57,6 +85,7 @@
       B: tok("--jt-blue", [138, 162, 245], [54, 87, 200]),
       G: tok("--jt-green", [108, 195, 91], [47, 125, 34]),
       P: tok("--jt-purple", [192, 138, 224], [138, 79, 174]),
+      Rd: tok("--jt-red", [236, 116, 104], [184, 53, 45]),
       k: dark ? 0.9 : 0.75,
     };
   }
@@ -65,42 +94,257 @@
   const font = (px, w = 500) => { ctx.font = `${w} ${px}px ${MONO}`; };
   function line(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
   function dot(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  const sup = (k) => "₀₁₂₃₄₅₆₇₈₉"[k];
 
-  // ---- the two systems ---------------------------------------------------------
-  // Kepler: e = 0.5, a = 1, GM = 1, start at perihelion. Velocity Verlet with a
-  // step that shrinks near the sun, h = 0.02 r^1.5.
-  let K, L, frames = 0;
-  function reset() {
-    const e = 0.5, x = 1 - e, vy = Math.sqrt((1 + e) / (1 - e));
-    K = { x, y: 0, vx: 0, vy, ax: -1 / (x * x), ay: 0, t: 0, n: 0, h: 0, E: 0,
-      E0: 0.5 * vy * vy - 1 / x, drift: 0, tr: [], rh: [] };
-    L = { u: [1, 0, 0], t: 0, flips: 0, tr: [] };
-    frames = 0;
+  // ---- Kepler experiment: GM = 1, a = 1, start at perihelion ---------------------
+  // Fixed step h for every method, so they are compared at equal h.
+  const acc = (x, y) => { const r3 = Math.pow(x * x + y * y, 1.5); return [-x / r3, -y / r3]; };
+  let KX;
+  function keplerReset() {
+    const e = settings.e, h = H_STEPS[settings.hi], x = 1 - e, vy = Math.sqrt((1 + e) / (1 - e));
+    KX = { e, h, t: 0, acc: 0, E0: 0.5 * vy * vy - 1 / x, sims: {} };
+    for (const m of METHODS) {
+      const [ax, ay] = acc(x, 0);
+      KX.sims[m.id] = { x, y: 0, vx: 0, vy, ax, ay, drift: 0, status: "", tr: [], dh: [] };
+    }
   }
-  function keplerStep() {
-    const s = K, h = 0.02 * Math.pow(Math.hypot(s.x, s.y), 1.5);
-    s.vx += h / 2 * s.ax; s.vy += h / 2 * s.ay; s.x += h * s.vx; s.y += h * s.vy;
-    const r3 = Math.pow(s.x * s.x + s.y * s.y, 1.5); s.ax = -s.x / r3; s.ay = -s.y / r3;
-    s.vx += h / 2 * s.ax; s.vy += h / 2 * s.ay; s.t += h; s.h = h; s.n++;
-    s.E = 0.5 * (s.vx * s.vx + s.vy * s.vy) - 1 / Math.hypot(s.x, s.y);
-    s.drift = Math.abs(s.E - s.E0) / Math.abs(s.E0);
-    s.tr.push([s.x, s.y]); if (s.tr.length > TRAIL) s.tr.shift();
-    s.rh.push(Math.hypot(s.x, s.y)); if (s.rh.length > STRIP) s.rh.shift();
+  const STEP = {
+    verlet(s, h) { // kick-drift-kick, one force evaluation
+      s.vx += h / 2 * s.ax; s.vy += h / 2 * s.ay; s.x += h * s.vx; s.y += h * s.vy;
+      [s.ax, s.ay] = acc(s.x, s.y); s.vx += h / 2 * s.ax; s.vy += h / 2 * s.ay;
+    },
+    rk4(s, h) { // classical RK4 on (x, y, vx, vy)
+      const f = (u) => { const [ax, ay] = acc(u[0], u[1]); return [u[2], u[3], ax, ay]; };
+      const add = (u, k, c) => u.map((v, i) => v + c * k[i]);
+      const u = [s.x, s.y, s.vx, s.vy];
+      const k1 = f(u), k2 = f(add(u, k1, h / 2)), k3 = f(add(u, k2, h / 2)), k4 = f(add(u, k3, h));
+      [s.x, s.y, s.vx, s.vy] = u.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    },
+    euler(s, h) { // forward Euler: position and velocity from the old state
+      const [ax, ay] = acc(s.x, s.y);
+      s.x += h * s.vx; s.y += h * s.vy; s.vx += h * ax; s.vy += h * ay;
+    },
+  };
+  function keplerFrame(speed) {
+    KX.acc += SIM_PER_FRAME * speed;
+    for (let n = 0; KX.acc >= KX.h && n < 400; n++) {
+      KX.acc -= KX.h; KX.t += KX.h;
+      for (const m of METHODS) {
+        const s = KX.sims[m.id]; if (s.status) continue;
+        STEP[m.id](s, KX.h);
+        const r = Math.hypot(s.x, s.y), E = 0.5 * (s.vx * s.vx + s.vy * s.vy) - 1 / r;
+        s.drift = Math.abs(E - KX.E0) / Math.abs(KX.E0);
+        if (!Number.isFinite(E) || r < 1e-3) s.status = "diverged";
+        else if (E >= 0) s.status = "escaped (E ≥ 0)";
+      }
+    }
+    for (const m of METHODS) {
+      const s = KX.sims[m.id];
+      if (!s.status) { s.tr.push([s.x, s.y]); if (s.tr.length > TRAIL) s.tr.shift(); }
+      s.dh.push(Math.log10(Math.max(s.drift, 1e-16))); if (s.dh.length > STRIP) s.dh.shift();
+    }
   }
-  // Lorenz: sigma 10, rho 28, beta 8/3, RK4 with dt = 0.01.
+
+  // ---- Lorenz: sigma 10, rho 28, beta 8/3, RK4 with dt = 0.01 ----------------------
   const lorenz = ([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z];
+  let L;
+  function lorenzReset() { L = { u: [1, 0, 0], t: 0, flips: 0, tr: [], xs: [], acc: 0 }; }
   function lorenzStep() {
     const h = 0.01, u = L.u, add = (a, b, k) => a.map((v, i) => v + k * b[i]);
     const k1 = lorenz(u), k2 = lorenz(add(u, k1, h / 2)), k3 = lorenz(add(u, k2, h / 2)), k4 = lorenz(add(u, k3, h));
     const nu = u.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
     if (L.t > 1 && Math.sign(nu[0]) !== Math.sign(u[0])) L.flips++;
-    L.u = nu; L.t += h; L.tr.push(nu); if (L.tr.length > LTRAIL) L.tr.shift();
+    L.u = nu; L.t += h; L.tr.push(nu); if (L.tr.length > 900) L.tr.shift();
   }
+  function lorenzFrame(speed) {
+    L.acc += 3 * speed;
+    while (L.acc >= 1) { lorenzStep(); L.acc -= 1; }
+    L.xs.push(L.u[0]); if (L.xs.length > STRIP) L.xs.shift();
+  }
+
+  // ---- the page's system ---------------------------------------------------------
+  // Newton on f(x) = x² − 2 from x₀ = 1 (unit 25).
+  const NEWTON = [1]; for (let i = 0; i < 5; i++) { const x = NEWTON[i]; NEWTON.push(x - (x * x - 2) / (2 * x)); }
+  // RK4 on y' = y over [0, 1], error at h = 1/4 … 1/128, least-squares slope (unit 31).
+  const CONV = (() => {
+    const pts = [];
+    for (let k = 2; k <= 7; k++) {
+      const n = 1 << k, h = 1 / n; let y = 1;
+      for (let i = 0; i < n; i++) { const k1 = y, k2 = y + h / 2 * k1, k3 = y + h / 2 * k2, k4 = y + h * k3; y += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4); }
+      pts.push([Math.log10(h), Math.log10(Math.abs(y - Math.E))]);
+    }
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const slope = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+    return { pts, mx, my, slope };
+  })();
+  // 2-D Poisson, 5-point stencil, n = 8: the sparsity pattern of the 64 × 64 matrix (unit 33).
+  const SPY = (() => {
+    const n = 8, N = n * n, nz = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const r = i * n + j; nz.push([r, r]);
+      if (j > 0) nz.push([r, r - 1]); if (j < n - 1) nz.push([r, r + 1]);
+      if (i > 0) nz.push([r, r - n]); if (i < n - 1) nz.push([r, r + n]);
+    }
+    return { n, N, nz };
+  })();
+  let tPage = 0; // seconds of animation for the page systems (advances with speed)
+
+  function systemFor() {
+    const page = location.pathname.split("/").pop() || "index.html", u = new URLSearchParams(location.search).get("unit") || "";
+    if (page === "course.html") {
+      if (u.startsWith("24-")) return "lorenz";
+      if (u.startsWith("25-")) return "newton";
+      if (u.startsWith("31-")) return "convergence";
+      if (u.startsWith("33-")) return "stencil";
+      if (u.startsWith("35-")) return "stability";
+    }
+    if (page === "case-poisson.html") return "stencil";
+    if (page === "case-robertson.html") return "stability";
+    return "kepler";
+  }
+  // Fit a box of side B into the scope.
+  const box = (X, Y, R) => { const B = R * 1.3; return { x0: X - B / 2, y0: Y - B / 2, B }; };
+  const fmtE = (v) => (v === 0 ? "0" : v.toExponential(2));
+
+  const SYSTEMS = {
+    kepler: {
+      caption: () => ({ title: `KEPLER ORBIT · h = ${KX.h}, e = ${KX.e.toFixed(1)}, a = 1`,
+        text: "you write verlet_step! in", link: "the odeint case", href: "case-odeint.html" }),
+      draw(X, Y, R) {
+        const e = KX.e, S = R * 0.88, m = (x, y) => [X + (x + e) * S, Y - y * S];
+        ctx.setLineDash([2, 5]); ctx.strokeStyle = rgba(pal.M, 0.45); ctx.beginPath();
+        const b = Math.sqrt(1 - e * e);
+        for (let i = 0; i <= 120; i++) { const th = i / 120 * Math.PI * 2, [x, y] = m(-e + Math.cos(th), b * Math.sin(th)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke(); ctx.setLineDash([]);
+        const [sx, sy] = m(0, 0); ctx.fillStyle = rgba(pal.I, 0.85); dot(sx, sy, 3.5);
+        for (const md of METHODS) {
+          if (!settings.on[md.id]) continue;
+          const s = KX.sims[md.id], tr = s.tr; if (tr.length < 2) continue;
+          ctx.setLineDash(md.dash); ctx.lineWidth = 1.5;
+          const half = Math.floor(tr.length / 2);
+          for (const [from, to, a] of [[0, half + 1, 0.3], [half, tr.length, 0.9]]) {
+            ctx.strokeStyle = rgba(pal[md.col], a); ctx.beginPath();
+            for (let i = from; i < to; i++) { const [x, y] = m(tr[i][0], tr[i][1]); i > from ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+            ctx.stroke();
+          }
+          ctx.setLineDash([]); ctx.lineWidth = 1;
+          if (!s.status) { const [px, py] = m(s.x, s.y); ctx.fillStyle = rgba(pal[md.col], 1); dot(px, py, 4); }
+        }
+      },
+      rows() {
+        const out = [["t", KX.t.toFixed(2)], ["step h", String(KX.h)]];
+        for (const md of METHODS) {
+          if (!settings.on[md.id]) continue;
+          const s = KX.sims[md.id];
+          out.push([`${md.label} (${md.evals} f/step)`, s.status || fmtE(s.drift), md.col, md.dash]);
+        }
+        return out;
+      },
+      panelTitle: "LIVE · ENERGY ERROR |ΔE/E₀|",
+      strip: () => ({ label: "log₁₀ |ΔE/E₀| per method", lo: -12, hi: 1,
+        series: METHODS.filter((md) => settings.on[md.id]).map((md) => ({ vals: KX.sims[md.id].dh, col: md.col, dash: md.dash })) }),
+      recorded: true,
+    },
+    lorenz: {
+      caption: () => ({ title: "LORENZ ATTRACTOR · RK4, dt = 0.01, x–z plane", text: "you write lorenz!(du, u, p, t) in",
+        link: "unit 24", href: unitHref("24-differential-equations") }),
+      draw(X, Y, R) {
+        const S = R / 30, mp = (u) => [X + u[0] * S, Y - (u[2] - 25) * S], tr = L.tr;
+        for (let i = 1; i < tr.length; i++) {
+          const [ax, ay] = mp(tr[i - 1]), [bx, by] = mp(tr[i]);
+          ctx.strokeStyle = rgba(pal.P, 0.04 + 0.85 * Math.pow(i / tr.length, 2)); line(ax, ay, bx, by);
+        }
+        const [hx, hy] = mp(L.u); ctx.fillStyle = rgba(pal.P, 1); dot(hx, hy, 3.5);
+      },
+      rows: () => [["t", L.t.toFixed(2)], ["x", L.u[0].toFixed(3)], ["y", L.u[1].toFixed(3)], ["z", L.u[2].toFixed(3)],
+        ["σ, ρ, β", "10, 28, 8/3"], ["lobe switches", String(L.flips)]],
+      strip: () => ({ label: "x(t)", lo: -22, hi: 22, series: [{ vals: L.xs, col: "P", dash: [] }] }),
+    },
+    newton: {
+      caption: () => ({ title: "NEWTON'S METHOD · f(x) = x² − 2, x₀ = 1", text: "roots and Newton's method in", link: "unit 25", href: unitHref("25-optimization") }),
+      k: () => Math.min(5, Math.floor((tPage % 9) / 1.3)),
+      draw(X, Y, R) {
+        const { x0, y0, B } = box(X, Y, R), m = (x, y) => [x0 + (x - 0.6) / 1.6 * B, y0 + B - (y + 1.8) / 4.8 * B];
+        ctx.strokeStyle = rgba(pal.M, 0.5); line(...m(0.6, 0), ...m(2.2, 0));
+        ctx.strokeStyle = rgba(pal.B, 0.85); ctx.lineWidth = 1.4; ctx.beginPath();
+        for (let x = 0.6, i = 0; x <= 2.2001; x += 0.02, i++) { const [px, py] = m(x, x * x - 2); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke(); ctx.lineWidth = 1;
+        const k = this.k();
+        ctx.strokeStyle = rgba(pal.G, 0.8);
+        for (let i = 0; i < k; i++) {
+          const x = NEWTON[i], y = x * x - 2;
+          ctx.setLineDash([3, 3]); line(...m(x, 0), ...m(x, y)); ctx.setLineDash([]);
+          line(...m(x, y), ...m(NEWTON[i + 1], 0));
+        }
+        ctx.fillStyle = rgba(pal.G, 1); dot(...m(NEWTON[k], 0), 3.5);
+      },
+      rows() {
+        const k = this.k(), x = NEWTON[k];
+        return [["k", String(k)], ["x" + sup(k), x.toFixed(12)], ["f(x" + sup(k) + ")", fmtE(x * x - 2)], ["|x" + sup(k) + " − √2|", fmtE(Math.abs(x - Math.SQRT2))]];
+      },
+    },
+    convergence: {
+      caption: () => ({ title: "CONVERGENCE ORDER · RK4 on y′ = y over [0, 1]", text: "fitting the order in", link: "unit 31", href: unitHref("31-convergence") }),
+      n: () => Math.min(6, 1 + Math.floor((tPage % 10) / 1.2)),
+      draw(X, Y, R) {
+        const { x0, y0, B } = box(X, Y, R), P = CONV.pts;
+        const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+        const [xl, xh, yl, yh] = [Math.min(...xs) - 0.2, Math.max(...xs) + 0.2, Math.min(...ys) - 0.8, Math.max(...ys) + 0.8];
+        const m = (x, y) => [x0 + (x - xl) / (xh - xl) * B, y0 + B - (y - yl) / (yh - yl) * B];
+        ctx.strokeStyle = rgba(pal.M, 0.5); line(x0, y0 + B, x0 + B, y0 + B); line(x0, y0, x0, y0 + B);
+        const n = this.n(); ctx.fillStyle = rgba(pal.B, 0.95);
+        for (let i = 0; i < n; i++) dot(...m(P[i][0], P[i][1]), 3.2);
+        if (n === 6) {
+          ctx.strokeStyle = rgba(pal.P, 0.85); ctx.lineWidth = 1.4;
+          const f = (x) => CONV.my + CONV.slope * (x - CONV.mx);
+          line(...m(xs[0], f(xs[0])), ...m(xs[5], f(xs[5]))); ctx.lineWidth = 1;
+        }
+      },
+      rows() {
+        const n = this.n(), P = CONV.pts;
+        return [["points", `${n} of 6`], ["h = 1/4 · error", fmtE(10 ** P[0][1])], ["h = 1/128 · error", n === 6 ? fmtE(10 ** P[5][1]) : "…"],
+          ["fitted order p", n === 6 ? CONV.slope.toFixed(2) : "…"]];
+      },
+    },
+    stability: {
+      caption: () => ({ title: "STABILITY REGION · forward Euler on y′ = λy", text: "stiffness and stability in", link: "unit 35", href: unitHref("35-stiffness") }),
+      z: () => -3 + 3.5 * (0.5 - 0.5 * Math.cos(tPage * 0.5)),
+      draw(X, Y, R) {
+        const { x0, y0, B } = box(X, Y, R), m = (re, im) => [x0 + (re + 3.2) / 3.8 * B, y0 + B / 2 - im / 3.8 * B];
+        ctx.strokeStyle = rgba(pal.M, 0.5); line(...m(-3.2, 0), ...m(0.6, 0)); line(...m(0, -1.8), ...m(0, 1.8));
+        const [cx, cy] = m(-1, 0), rr = B / 3.8;
+        ctx.fillStyle = rgba(pal.G, 0.1); dot(cx, cy, rr); ctx.strokeStyle = rgba(pal.G, 0.8); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+        const z = this.z(), inside = Math.abs(1 + z) <= 1;
+        ctx.fillStyle = rgba(inside ? pal.G : pal.Rd, 1); dot(...m(z, 0), 4.5);
+      },
+      rows() {
+        const z = this.z(), g = 1 + z, inside = Math.abs(g) <= 1;
+        return [["hλ", z.toFixed(3)], ["|1 + hλ|", Math.abs(g).toFixed(3)], ["y₅ / y₀", fmtE(g ** 5)], ["yₙ", inside ? "decays" : "grows", inside ? "G" : "Rd"]];
+      },
+    },
+    stencil: {
+      caption: () => ({ title: "SPARSE PATTERN · 2-D Poisson, 5-point stencil, n = 8", text: "sparse matrices and solvers in", link: "unit 33", href: unitHref("33-sparse-iterative") }),
+      draw(X, Y, R) {
+        const { x0, y0, B } = box(X, Y, R), c = B / SPY.N, k = Math.floor(SPY.nz.length * Math.min(1, (tPage % 8) / 5));
+        ctx.strokeStyle = rgba(pal.M, 0.45); ctx.strokeRect(x0, y0, B, B);
+        for (let i = 0; i < k; i++) {
+          const [r, col] = SPY.nz[i];
+          ctx.fillStyle = rgba(r === col ? pal.P : pal.B, r === col ? 0.95 : 0.75);
+          ctx.fillRect(x0 + col * c, y0 + r * c, Math.max(1.5, c * 0.9), Math.max(1.5, c * 0.9));
+        }
+      },
+      rows: () => [["matrix", `${SPY.N} × ${SPY.N}`], ["nonzeros", String(SPY.nz.length)],
+        ["filled", (100 * SPY.nz.length / SPY.N / SPY.N).toFixed(1) + " %"], ["bands", `0, ±1, ±${SPY.n}`]],
+    },
+  };
+  let sysId = systemFor();
+
+  function reset() { keplerReset(); lorenzReset(); tPage = 0; frames = 0; }
+  let frames = 0;
   function advance(n) {
     for (let f = 0; f < n; f++) {
-      for (let i = 0; i < KEPLER_PER_FRAME; i++) keplerStep();
-      for (let i = 0; i < LORENZ_PER_FRAME; i++) lorenzStep();
-      frames++;
+      keplerFrame(settings.speed); lorenzFrame(settings.speed);
+      tPage += settings.speed / FPS; frames++;
     }
   }
 
@@ -124,6 +368,7 @@
       if (rects.length > 800) break;
     }
     rectsDirty = false; lastRectScan = now;
+    const id = systemFor(); if (id !== sysId) { sysId = id; } // the course page can change unit without a reload
     choosePlace(!place);
   }
   function overlap(x, y, w, h) {
@@ -151,14 +396,12 @@
   // the figure panel with the Lorenz scope under it, the strip chart below. It is
   // then placed (moved and scaled) where it covers the least content: side by
   // side ("full"), stacked in a side margin ("col"), or, when nothing with text
-  // fits, the scope alone ("mini"). Phones get
-  // the mini scope in the bottom-right corner.
+  // fits, the scope alone ("mini"). Phones get the mini scope in a corner.
   const NAT = (() => {
     const CW = 600, R = 175, X = R + 12, Y = R + 12, px = X + R + 34, pw = CW - px, lr = 70, ly = 200 + lr;
     const sy = Math.max(Y + R + 70, ly + lr + 64); // below both captions
     return { CW, CH: sy + 76, X, Y, R, px, pw, pt: 0, lx: px + pw / 2, ly, lr, strip: { x0: 0, x1: CW, y0: sy, y1: sy + 50 } };
   })();
-  // a narrow column for side margins: scope, figures, Lorenz scope, stacked
   const COL = (() => {
     const R = NAT.R, X = R + 12, Y = R + 12, pt = 2 * R + 84, lr = 70, ly = pt + 190 + lr;
     return { CW: 2 * R + 24, CH: ly + lr + 56, X, Y, R, px: 12, pw: 2 * R, pt, lx: X, ly, lr, strip: null };
@@ -193,13 +436,12 @@
     const cur = c.find((k) => k.mode === place.mode && k.s === place.s && k.x === place.x && k.y === place.y);
     if (!cur || (cur.frac > 0.25 && best.score < cur.score - 0.1)) place = best;
   }
-
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bg.setTransform(dpr, 0, 0, dpr, 0, 0);
     rectsDirty = true; place = null;
   }
 
@@ -215,60 +457,37 @@
       line(X + Math.cos(a) * R, Y + Math.sin(a) * R, X + Math.cos(a) * (R + k), Y + Math.sin(a) * (R + k));
     }
   }
-  function caption(x, y, title, sub) {
-    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    font(10.5, 600); ctx.fillStyle = rgba(pal.I, 0.8); ctx.fillText(title, x, y);
-    font(10, 400); ctx.fillStyle = rgba(pal.M, 0.95); ctx.fillText(sub, x, y + 15);
-  }
-  function keplerScope(t) {
-    const { X, Y, R } = GEOM[place.mode], S = R * 0.9, m = (x, y) => [X + (x + 0.5) * S, Y - y * S];
-    const mini = place.mode === "mini";
+  function mainScope(g, mini) {
+    const { X, Y, R } = g;
     scope(X, Y, R, mini ? 36 : 72);
     ctx.save(); ctx.beginPath(); ctx.arc(X, Y, R - 1, 0, Math.PI * 2); ctx.clip();
-    // exact ellipse, dashed: x = -0.5 + cos th, y = (sqrt 3 / 2) sin th
-    ctx.setLineDash([2, 5]); ctx.strokeStyle = rgba(pal.M, 0.45); ctx.beginPath();
-    for (let i = 0; i <= 120; i++) { const th = i / 120 * Math.PI * 2, [x, y] = m(-0.5 + Math.cos(th), 0.8660254 * Math.sin(th)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-    ctx.stroke(); ctx.setLineDash([]);
-    const tr = K.tr; ctx.lineWidth = 1.5;
-    for (let i = 1; i < tr.length; i++) {
-      const [ax, ay] = m(tr[i - 1][0], tr[i - 1][1]), [bx, by] = m(tr[i][0], tr[i][1]);
-      ctx.strokeStyle = rgba(pal.B, 0.08 + 0.8 * i / tr.length); line(ax, ay, bx, by);
-    }
-    ctx.lineWidth = 1;
-    const [sx, sy] = m(0, 0), [px, py] = m(K.x, K.y);
-    ctx.fillStyle = rgba(pal.I, 0.85); dot(sx, sy, 3.5);
-    ctx.strokeStyle = rgba(pal.I, 0.3); line(sx, sy, px, py);
-    ctx.strokeStyle = rgba(pal.B, 0.9); line(px, py, px + K.vx * 0.22 * S, py - K.vy * 0.22 * S);
-    ctx.fillStyle = rgba(pal.B, 1); dot(px, py, 4);
-    ctx.strokeStyle = rgba(pal.B, 0.45); ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.stroke();
-    if (!mini) {
-      const a = (t * 0.36) % (Math.PI * 2);
-      ctx.strokeStyle = rgba(pal.I, 0.14); line(X, Y, X + Math.cos(a) * R, Y + Math.sin(a) * R);
+    SYSTEMS[sysId].draw(X, Y, R);
+    if (!mini && !paused) {
+      const a = (frames / FPS * 0.36) % (Math.PI * 2);
+      ctx.strokeStyle = rgba(pal.I, 0.12); line(X, Y, X + Math.cos(a) * R, Y + Math.sin(a) * R);
     }
     ctx.restore();
-    if (!mini) caption(X - R, Y + R + 30, "KEPLER ORBIT · velocity Verlet, e = 0.5, a = 1", "case-odeint · step h = 0.02 r^1.5 · computed in your browser");
   }
-  let shown = null, shownAt = -1;
-  function panel() {
-    const { px, pw, pt: top } = GEOM[place.mode];
-    if (frames - shownAt >= 3 || !shown) { // ~10 updates a second, so the digits can be read
-      const r = Math.hypot(K.x, K.y), v = Math.hypot(K.vx, K.vy);
-      shown = [["t", K.t.toFixed(3)], ["r", r.toFixed(4)], ["|v|", v.toFixed(4)], ["h", K.h.toFixed(5)],
-        ["steps", String(K.n)], ["E", K.E.toFixed(6)], ["|ΔE/E₀|", K.drift.toExponential(2)]];
-      shownAt = frames;
+  let shown = null, shownAt = -1, shownSys = "";
+  function panel(g) {
+    const { px, pw, pt: top } = g;
+    if (frames - shownAt >= 3 || !shown || shownSys !== sysId || paused) { // ~10 updates a second, so digits can be read
+      shown = SYSTEMS[sysId].rows(); shownAt = frames; shownSys = sysId;
     }
     font(10.5, 600); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = rgba(pal.M, 0.95); ctx.fillText("KEPLER · LIVE", px, top + 10);
-    shown.forEach(([l, val], i) => {
+    ctx.fillStyle = rgba(pal.M, 0.95); ctx.fillText((SYSTEMS[sysId].panelTitle || "LIVE") + (paused ? " · PAUSED" : ""), px, top + 10);
+    shown.forEach(([l, val, col, dash], i) => {
       const y = top + 36 + i * 21;
-      font(11, 400); ctx.textAlign = "left"; ctx.fillStyle = rgba(pal.M, 1); ctx.fillText(l, px, y);
-      font(11, 500); ctx.textAlign = "right"; ctx.fillStyle = rgba(i === 6 ? pal.G : pal.I, 0.95); ctx.fillText(val, px + pw, y);
+      let lx = px;
+      if (dash) { ctx.strokeStyle = rgba(pal[col], 1); ctx.lineWidth = 1.5; ctx.setLineDash(dash); line(px, y - 4, px + 16, y - 4); ctx.setLineDash([]); ctx.lineWidth = 1; lx = px + 22; }
+      font(11, 400); ctx.textAlign = "left"; ctx.fillStyle = rgba(pal.M, 1); ctx.fillText(l, lx, y);
+      font(11, 500); ctx.textAlign = "right"; ctx.fillStyle = rgba(col && !dash ? pal[col] : pal.I, 0.95); ctx.fillText(val, px + pw, y);
       ctx.strokeStyle = rgba(pal.R, 0.8); line(px, y + 7, px + pw, y + 7);
     });
     ctx.textAlign = "left";
   }
-  function lorenzScope() {
-    const { lx, ly, lr } = GEOM[place.mode], S = lr / 30, mp = (u) => [lx + u[0] * S, ly - (u[2] - 25) * S];
+  function lorenzScope(g) {
+    const { lx, ly, lr } = g, S = lr / 30, mp = (u) => [lx + u[0] * S, ly - (u[2] - 25) * S];
     scope(lx, ly, lr, 48);
     ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, lr - 1, 0, Math.PI * 2); ctx.clip();
     const tr = L.tr;
@@ -277,83 +496,201 @@
       ctx.strokeStyle = rgba(pal.P, 0.04 + 0.85 * Math.pow(i / tr.length, 2)); line(ax, ay, bx, by);
     }
     ctx.restore();
-    caption(lx - lr, ly + lr + 26, "LORENZ · RK4, dt = 0.01", `unit 24 · lobe switches ${L.flips}`);
   }
-  function strip() {
-    const s = GEOM[place.mode].strip; if (!s) return;
+  function strip(g) {
+    const s = g.strip, sys = SYSTEMS[sysId]; if (!s || !sys.strip) return;
+    const d = sys.strip();
     ctx.strokeStyle = rgba(pal.R, 0.9); ctx.lineWidth = 1; ctx.strokeRect(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0);
-    font(10, 400); ctx.textAlign = "left"; ctx.fillStyle = rgba(pal.M, 0.95);
-    ctx.fillText(`r(t) · last ${K.rh.length} steps`, s.x0, s.y0 - 7);
-    ctx.strokeStyle = rgba(pal.B, 0.8); ctx.beginPath();
-    K.rh.forEach((r, i) => { const x = s.x0 + i / STRIP * (s.x1 - s.x0), y = s.y1 - (r - 0.4) / 1.2 * (s.y1 - s.y0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.stroke();
-    font(10, 400); ctx.fillStyle = rgba(pal.M, 0.95); ctx.textAlign = "right";
-    ctx.fillText(RECORDED, s.x1, s.y1 + 18); ctx.textAlign = "left";
+    font(10, 400); ctx.textAlign = "left"; ctx.fillStyle = rgba(pal.M, 0.95); ctx.fillText(d.label, s.x0, s.y0 - 7);
+    ctx.textAlign = "right"; ctx.fillText(`${d.hi} … ${d.lo}`, s.x1, s.y0 - 7); ctx.textAlign = "left";
+    for (const sr of d.series) {
+      ctx.strokeStyle = rgba(pal[sr.col], 0.85); ctx.setLineDash(sr.dash); ctx.beginPath();
+      sr.vals.forEach((v, i) => {
+        const x = s.x0 + i / STRIP * (s.x1 - s.x0), y = s.y1 - (Math.max(d.lo, Math.min(d.hi, v)) - d.lo) / (d.hi - d.lo) * (s.y1 - s.y0);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
   }
-  // Recorded, not computed: the fitted convergence order from the odeint case's report.
-  const RECORDED = "recorded: conv_order 5.18 · odeint/case/report_fixtures.toml";
+  function cluster(mode) {
+    const g = GEOM[mode];
+    mainScope(g, mode === "mini");
+    if (mode === "mini") return;
+    panel(g);
+    if (sysId !== "lorenz") lorenzScope(g);
+    strip(g);
+  }
 
-  // ---- hero slot ---------------------------------------------------------------
-  // The homepage hero has a slot (.jt-hud-slot, shown by CSS only when body has
-  // jt-hud-v3 and the window is wide). When it is there, the full cluster is drawn
-  // into it, beside the headline and at full strength, and the background stays empty.
-  let sc = null;
+  // ---- captions: HTML, so each names its source with a real link -------------------
+  // In the hero they sit over the stage canvas; elsewhere in a fixed layer over the
+  // background cluster (hidden in "mini"). Positions are natural layout × scale.
+  function makeCaps(cls) { const d = document.createElement("div"); d.className = "jt-hud-caps " + cls; return d; }
+  const bgCaps = makeCaps("fixed");
+  document.body.appendChild(bgCaps);
+  function capsFor(mode) {
+    const g = GEOM[mode], sys = SYSTEMS[sysId], out = [];
+    if (mode === "mini") return out;
+    const c = sys.caption();
+    out.push({ key: "main", x: g.X - g.R, y: g.Y + g.R + 16, w: 2 * g.R + 40, ...c });
+    if (sysId !== "lorenz") out.push({ key: "small", x: g.lx - g.lr, y: g.ly + g.lr + 12, w: 2 * g.lr + 90,
+      title: "LORENZ · RK4, dt = 0.01", text: "you write lorenz! in", link: "unit 24", href: unitHref("24-differential-equations") });
+    if (g.strip && sys.recorded) out.push({ key: "rec", x: g.strip.x1, y: g.strip.y1 + 6, right: true,
+      text: "", link: RECORDED, href: RECORDED_HREF });
+    return out;
+  }
+  function renderCaps(host, list, ox, oy, s) {
+    const seen = new Set();
+    for (const c of list) {
+      seen.add(c.key);
+      let el = host.querySelector(`[data-k="${c.key}"]`);
+      if (!el) {
+        el = document.createElement("div"); el.className = "jt-hud-cap"; el.dataset.k = c.key;
+        el.innerHTML = "<b></b><span></span> <a></a>"; host.appendChild(el);
+      }
+      const [b, sp, a] = el.children;
+      if (b.textContent !== (c.title || "")) b.textContent = c.title || "";
+      b.hidden = !c.title;
+      if (sp.textContent !== c.text) sp.textContent = c.text;
+      if (a.textContent !== c.link) a.textContent = c.link;
+      if (a.getAttribute("href") !== c.href) a.setAttribute("href", c.href);
+      const x = ox + c.x * s, y = oy + c.y * s;
+      el.style.top = y + "px";
+      if (c.right) { el.style.left = ""; el.style.right = (host.clientWidth - x) + "px"; } else { el.style.left = x + "px"; el.style.right = ""; }
+      el.style.maxWidth = c.w ? c.w * s + "px" : "";
+    }
+    for (const el of [...host.children]) if (!seen.has(el.dataset.k)) el.remove();
+  }
+
+  // ---- the homepage hero: stage, captions and controls ------------------------------
+  // The hero has a slot (.jt-hud-slot, shown by CSS only when body has jt-hud-v3 and
+  // the window is wide). There the experiment runs at full strength beside the
+  // headline, with its controls, and the background stays empty.
+  let hero = null;
   function slotEl() { const el = document.querySelector(".jt-hud-slot"); return el && el.clientWidth >= 480 ? el : null; }
-  function drawSlot(el, t) {
-    if (!sc || sc.parentNode !== el) { sc = document.createElement("canvas"); sc.setAttribute("aria-hidden", "true"); el.appendChild(sc); }
-    const w = el.clientWidth, h = el.clientHeight, cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  function buildHero(slot) {
+    slot.textContent = "";
+    const stage = document.createElement("div"); stage.className = "jt-hud-stage";
+    const sc = document.createElement("canvas"); sc.setAttribute("aria-hidden", "true");
+    const caps = makeCaps("");
+    stage.append(sc, caps);
+    const ctl = document.createElement("div"); ctl.className = "jt-hud-controls"; ctl.setAttribute("role", "group");
+    ctl.setAttribute("aria-label", "Orbit experiment: the same orbit by three methods");
+    const swatch = (md) => `<svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="${md.dash.join(" ")}"/></svg>`;
+    ctl.innerHTML = `
+      <p class="note">One orbit, three integrators, the same step h. Each line is that method's orbit; the panel shows its energy error.
+        RK4 evaluates the force 4 times per step, Verlet and Euler once.</p>
+      <div class="row"><span class="lbl">Methods</span>
+        ${METHODS.map((md) => `<button type="button" class="m-${md.id}" data-m="${md.id}" aria-pressed="false">${swatch(md)}${md.label}</button>`).join("")}
+        <button type="button" data-act="pause" aria-pressed="false">Pause</button></div>
+      <div class="row">
+        <label>Step h <input type="range" data-in="h" aria-label="Step h" min="0" max="${H_STEPS.length - 1}" step="1"> <output data-out="h"></output></label>
+        <label>Eccentricity e <input type="range" data-in="e" aria-label="Eccentricity e" min="0" max="0.9" step="0.1"> <output data-out="e"></output></label></div>
+      <div class="row">
+        <label>Speed <select data-in="speed">${SPEEDS.map((v) => `<option value="${v}">${v}×</option>`).join("")}</select></label>
+        <button type="button" data-act="restart">Restart</button>
+        <a href="case-odeint.html">Measure it properly: the odeint case project</a></div>
+      <p class="jt-hud-sr" data-out="summary"></p>`;
+    slot.append(stage, ctl);
+    const q = (s) => ctl.querySelector(s);
+    ctl.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
+      settings.on[b.dataset.m] = !settings.on[b.dataset.m]; save(); syncControls(); redraw();
+    }));
+    q('[data-act="pause"]').addEventListener("click", () => setPaused(!paused));
+    q('[data-act="restart"]').addEventListener("click", () => { keplerReset(); redraw(); });
+    q('[data-in="h"]').addEventListener("input", (ev) => { settings.hi = +ev.target.value; save(); keplerReset(); syncControls(); redraw(); });
+    q('[data-in="e"]').addEventListener("input", (ev) => { settings.e = +ev.target.value; save(); keplerReset(); syncControls(); redraw(); });
+    q('[data-in="speed"]').addEventListener("change", (ev) => { settings.speed = +ev.target.value; save(); });
+    hero = { slot, stage, sc, caps, ctl };
+    syncControls();
+  }
+  function syncControls() {
+    for (const b of document.querySelectorAll(".jt-hud-controls [data-m]")) b.setAttribute("aria-pressed", String(!!settings.on[b.dataset.m]));
+    for (const b of document.querySelectorAll('[data-act="pause"]')) {
+      b.setAttribute("aria-pressed", String(paused)); b.textContent = paused ? "Play" : "Pause";
+    }
+    if (navPause) { navPause.textContent = paused ? "▶ Play" : "❚❚ Pause"; navPause.setAttribute("aria-label", (paused ? "Play" : "Pause") + " background animation"); }
+    if (!hero) return;
+    const c = hero.ctl, h = c.querySelector('[data-in="h"]'), e = c.querySelector('[data-in="e"]');
+    h.value = String(settings.hi); h.setAttribute("aria-valuetext", String(H_STEPS[settings.hi]));
+    c.querySelector('[data-out="h"]').textContent = String(H_STEPS[settings.hi]);
+    e.value = String(settings.e); c.querySelector('[data-out="e"]').textContent = settings.e.toFixed(1);
+    c.querySelector('[data-in="speed"]').value = String(settings.speed);
+  }
+  function summary() {
+    if (!hero) return;
+    const parts = METHODS.filter((md) => settings.on[md.id]).map((md) => {
+      const s = KX.sims[md.id]; return `${md.label} (${md.evals} force evaluation${md.evals === 1 ? "" : "s"} per step) ${s.status || "energy error " + fmtE(s.drift)}`;
+    });
+    hero.ctl.querySelector('[data-out="summary"]').textContent = `At t = ${KX.t.toFixed(1)}, step h = ${KX.h}, e = ${KX.e}: ${parts.join("; ")}.`;
+  }
+  function drawHero(slot) {
+    if (!hero || hero.slot !== slot || !slot.contains(hero.stage)) buildHero(slot);
+    const { stage, sc, caps } = hero, w = stage.clientWidth, h = stage.clientHeight;
+    const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
     if (sc.width !== cw || sc.height !== ch) { sc.width = cw; sc.height = ch; }
-    const s = Math.min(1, w / NAT.CW, h / NAT.CH), saved = place;
-    place = { mode: "full", s, x: (w - NAT.CW * s) / 2, y: (h - NAT.CH * s) / 2 };
+    const s = Math.min(1, w / NAT.CW, h / NAT.CH), x = (w - NAT.CW * s) / 2, y = (h - NAT.CH * s) / 2;
     ctx = sc.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    ctx.save(); ctx.translate(place.x, place.y); ctx.scale(s, s);
-    keplerScope(t); panel(); lorenzScope(); strip();
-    ctx.restore();
-    ctx = bg; place = saved;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); cluster("full"); ctx.restore();
+    ctx = bg;
+    renderCaps(caps, capsFor("full"), x, y, s);
+    if (frames % 30 === 0 || paused) summary();
   }
+
+  // ---- pause button in the navbar, next to the HUD switch --------------------------
+  let navPause = null;
+  function addNavPause(tries = 0) {
+    const sw = document.querySelector(".jt-hud-switch");
+    if (!sw) { if (tries < 25) setTimeout(() => addNavPause(tries + 1), 200); return; }
+    navPause = document.createElement("button");
+    navPause.type = "button"; navPause.className = "jt-hud-switch jt-hud-pause";
+    navPause.addEventListener("click", () => setPaused(!paused));
+    sw.after(navPause); syncControls();
+  }
+  function setPaused(v) { paused = v; settings.paused = v; save(); syncControls(); start(); }
 
   // ---- frame -------------------------------------------------------------------
   function frame(now) {
     if (W !== window.innerWidth || H !== window.innerHeight) resize();
     if (!W || !H) return;
     if (rectsDirty || now - lastRectScan > 1000) scanRects(now);
-    ctx.clearRect(0, 0, W, H);
-    const t = frames / FPS;
-    const el = slotEl();
-    if (el) { drawSlot(el, t); return; }
+    bg.clearRect(0, 0, W, H);
+    const slot = slotEl();
+    if (slot) { bgCaps.hidden = true; drawHero(slot); return; }
     if (!place) choosePlace(true);
-    ctx.save(); ctx.translate(place.x, place.y); ctx.scale(place.s, place.s);
-    keplerScope(t);
-    if (place.mode !== "mini") { panel(); lorenzScope(); strip(); }
-    ctx.restore();
+    ctx.save(); ctx.translate(place.x, place.y); ctx.scale(place.s, place.s); cluster(place.mode); ctx.restore();
     knockout();
+    bgCaps.hidden = place.mode === "mini";
+    renderCaps(bgCaps, capsFor(place.mode), place.x, place.y, place.s);
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (now - last < 1000 / FPS - 1) return;
     last = now; advance(1); frame(now);
   }
-  const still = () => frozen != null || reduce.matches;
+  const still = () => frozen != null || paused;
+  function redraw() { if (still()) frame(performance.now()); }
   function start() {
     cancelAnimationFrame(raf); last = 0;
     if (still()) {
-      if (frames === 0) advance(Math.round((frozen != null ? frozen : 12) * FPS)); // reduced motion: 12 s in, a full trail
+      if (frames === 0) advance(Math.round((frozen != null ? frozen : 12) * FPS)); // a still frame 12 s in: a full trail
       frame(performance.now());
     } else raf = requestAnimationFrame(loop);
   }
 
-  window.__jtHudDebug = () => ({ place, frames, rects: rects.length, W, H }); // for tests
+  window.__jtHudDebug = () => ({ place, frames, sys: sysId, paused, settings, rects: rects.length, W, H }); // for tests
   document.body.classList.add("jt-hud-v3"); // shows the hero slot (web/src/styles.css)
-  reset(); readPalette(); resize(); start();
+  reset(); readPalette(); resize(); start(); addNavPause();
   window.addEventListener("resize", () => { resize(); if (still()) start(); });
   window.addEventListener("scroll", () => { rectsDirty = true; if (still()) start(); }, { passive: true });
+  window.addEventListener("popstate", () => { sysId = systemFor(); redraw(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(raf); else start(); });
-  reduce.addEventListener?.("change", start);
   new MutationObserver(() => { readPalette(); if (still()) start(); })
     .observe(document.body, { attributes: true, attributeFilter: ["class"] });
   let redrawT = 0;
   const redrawSoon = () => { rectsDirty = true; if (!still() && W > 0) return; clearTimeout(redrawT); redrawT = setTimeout(start, 150); };
-  new MutationObserver(redrawSoon).observe(document.body, { childList: true, subtree: true });
+  // our own caption and control updates are not page changes
+  new MutationObserver((recs) => { if (recs.some((r) => !r.target.closest?.(".jt-hud-caps, .jt-hud-slot"))) redrawSoon(); })
+    .observe(document.body, { childList: true, subtree: true });
   if (window.ResizeObserver) new ResizeObserver(redrawSoon).observe(document.body);
 })();

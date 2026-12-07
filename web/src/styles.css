@@ -386,10 +386,34 @@ body.quarto-dark {
 .jt-hero-courses .name { color: var(--jt-ink-2); letter-spacing: 0.04em; }
 /* The "Instruments" HUD (site/assets/hud-v3.js) adds body.jt-hud-v3 and draws into this slot. */
 .jt-hud-slot { display: none; }
-.jt-hud-slot canvas { display: block; width: 100%; height: 100%; }
+.jt-hud-stage { position: relative; height: 460px; }
+.jt-hud-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* captions: real links naming each figure's source (over the stage, or fixed over the background cluster) */
+.jt-hud-caps { position: absolute; inset: 0; pointer-events: none; }
+.jt-hud-caps.fixed { position: fixed; z-index: 1; }
+.jt-hud-cap { position: absolute; font: 400 10.5px/1.45 var(--jt-mono); color: var(--jt-muted); }
+.jt-hud-cap b { display: block; font-weight: 600; color: var(--jt-ink-2); letter-spacing: 0.02em; }
+.jt-hud-cap a { pointer-events: auto; color: var(--jt-blue); }
+.jt-hud-cap a:focus-visible { outline: 2px solid var(--jt-blue); outline-offset: 2px; }
+/* the orbit experiment's controls, under the stage */
+.jt-hud-controls { display: grid; gap: 0.5rem; margin-top: 0.4rem; font: 400 0.78rem var(--jt-mono); color: var(--jt-ink-2); }
+.jt-hud-controls .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; }
+.jt-hud-controls .lbl { color: var(--jt-muted); }
+.jt-hud-controls .note { margin: 0; color: var(--jt-muted); line-height: 1.45; max-width: 34rem; }
+.jt-hud-controls button, .jt-hud-controls select { font: inherit; color: inherit; min-height: 44px; padding: 0 0.75rem; border-radius: 6px;
+  border: 1px solid var(--jt-rule-strong); background: var(--jt-panel); cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
+.jt-hud-controls button[aria-pressed="true"] { border-color: var(--jt-ink); background: var(--jt-panel-2); font-weight: 600; }
+.jt-hud-controls button.m-verlet { color: var(--jt-blue); }
+.jt-hud-controls button.m-euler { color: var(--jt-red); }
+.jt-hud-controls label { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; }
+.jt-hud-controls input[type="range"] { accent-color: var(--jt-blue); width: 7.5rem; }
+.jt-hud-controls output { min-width: 3.2em; font-weight: 600; }
+.jt-hud-controls a { color: var(--jt-blue); }
+.jt-hud-controls :focus-visible { outline: 2px solid var(--jt-blue); outline-offset: 2px; }
+.jt-hud-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (min-width: 1100px) {
-  body.jt-hud-v3 .jt-hero { display: grid; grid-template-columns: minmax(0, 1fr) 540px; column-gap: 2rem; align-items: center; }
-  body.jt-hud-v3 .jt-hud-slot { display: block; height: 500px; }
+  body.jt-hud-v3 .jt-hero { display: grid; grid-template-columns: minmax(0, 1fr) 560px; column-gap: 2rem; align-items: center; }
+  body.jt-hud-v3 .jt-hud-slot { display: block; position: relative; }
 }
 .jt-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem; align-items: center; }
 @media (max-width: 900px) { .jt-hero-grid { grid-template-columns: minmax(0, 1fr); } .jt-hero { padding: 1.25rem; } }

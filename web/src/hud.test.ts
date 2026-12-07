@@ -12,6 +12,8 @@ import odeintReport from "../../projects/odeint/case/report_fixtures.toml?raw";
 import julia from "../../JULIA_VERSION?raw";
 import { course } from "./course";
 
+const casePages = import.meta.glob("../../site/case-*.qmd");
+
 describe("HUD backgrounds", () => {
   it("draft 2's course ring matches the course manifests", () => {
     const m = /const COURSES = (\[.*?\]);\n/s.exec(hud);
@@ -45,10 +47,20 @@ describe("HUD backgrounds", () => {
     expect(hud3).not.toMatch(/Math\.random/);
     expect(hud3).not.toMatch(/performance\.now\(\)\s*[-/]/); // state follows the frame count, not the clock
     // the systems it names in its captions are the ones it integrates
-    expect(hud3).toContain("e = 0.5, a = 1");
     expect(hud3).toContain("Math.sqrt((1 + e) / (1 - e))");
+    expect(hud3).toContain("NEWTON.push(x - (x * x - 2) / (2 * x))");
     expect(hud3).toContain("10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z");
     expect(hud3).toContain("RK4, dt = 0.01");
     expect(hud3).toContain("const h = 0.01");
+  });
+
+  it("draft 3's source links point at pages that exist, and never at a hole's reference solution", () => {
+    const units = new Set(course.units.map((u) => u.id));
+    const linked = [...hud3.matchAll(/unitHref\("([^"]+)"\)/g)].map((m) => m[1]);
+    expect(linked.length).toBeGreaterThan(0);
+    for (const id of linked) expect(units).toContain(id);
+    const cases = Object.keys(casePages).map((p) => p.replace(/^.*\/(case-[a-z]+)\.qmd$/, "$1.html"));
+    for (const [, page] of hud3.matchAll(/"(case-[a-z]+\.html)"/g)) expect(cases).toContain(page);
+    expect(hud3).not.toMatch(/reference\/src/);
   });
 });
